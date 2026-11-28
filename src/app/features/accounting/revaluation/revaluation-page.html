@@ -1,0 +1,122 @@
+<!-- As Odoo's « Réévaluation des devises » (note backend 0070). -->
+<div class="report-bar">
+  <div class="report-plate alco-plate">
+    <h1 class="report-title">Réévaluation des devises</h1>
+    @if (canPost()) {
+      <div class="report-exports">
+        <button
+          alcoButton
+          type="button"
+          variant="primary"
+          [disabled]="!preview.value() || nothing() || (preview.value()?.missing?.length ?? 0) > 0"
+          [loading]="posting()"
+          loadingLabel="Comptabilisation…"
+          (click)="post()"
+        >
+          Comptabiliser
+        </button>
+      </div>
+    }
+  </div>
+  <div class="report-bench alco-bench">
+    <label class="day">
+      <span>Au</span>
+      <input alcoDatePicker type="date" [formControl]="date" aria-label="Date de réévaluation" />
+    </label>
+    <span class="currency" title="Montants en devise de la société">En {{ currency() }}</span>
+  </div>
+</div>
+
+@if (failure(); as error) {
+  <alco-error-state
+    [title]="error.title"
+    [message]="error.message"
+    [code]="error.code"
+    [correlationId]="error.correlationId ?? ''"
+    retryLabel="Réessayer"
+    (retry)="preview.reload()"
+  />
+} @else if (preview.value(); as found) {
+  @if (found.missing.length > 0) {
+    <p class="banner banner--warning" role="note">
+      Aucun taux à cette date pour {{ found.missing.join(', ') }} : saisissez-le dans Comptabilité ›
+      Devises avant de comptabiliser.
+    </p>
+  }
+  @if (found.lines.length === 0) {
+    <p class="empty">Aucune créance ni dette ouverte en devise à cette date.</p>
+  } @else {
+    <div class="sheet" [class.reloading]="preview.loading()">
+      <table class="lines">
+        <caption class="alco-sr-only">
+          Créances et dettes ouvertes en devise, au taux de la date
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Écriture</th>
+            <th scope="col">Tiers</th>
+            <th scope="col">Compte</th>
+            <th scope="col" class="num">Ouvert en devise</th>
+            <th scope="col" class="num">Valeur historique</th>
+            <th scope="col" class="num">Taux</th>
+            <th scope="col" class="num">Valeur au taux</th>
+            <th scope="col" class="num">Écart</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of found.lines; track line.line) {
+            <tr>
+              <td>
+                <a [routerLink]="[entriesUrl, line.entry]">{{ line.entry_number }}</a>
+                <span class="sub">{{ line.entry_date | date: 'dd/MM/yyyy' }}</span>
+              </td>
+              <td>{{ line.partner ?? '—' }}</td>
+              <td class="mono">{{ line.account }}</td>
+              <td class="num">
+                {{ line.open_foreign | alcoAmount: placesOf(line.currency) }} {{ line.currency }}
+              </td>
+              <td class="num">{{ line.historical | alcoAmount: places() }}</td>
+              <td class="num">
+                {{ line.rate | alcoAmount: 0 }}
+                <span class="sub">{{ line.rate_date | date: 'dd/MM' }}</span>
+              </td>
+              <td class="num">{{ line.revalued | alcoAmount: places() }}</td>
+              <td
+                class="num"
+                [class.gain]="isGain(line.effect)"
+                [class.loss]="!isGain(line.effect) && !isZero(line.effect)"
+              >
+                {{ line.effect | alcoAmount: places() }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <dl class="figures">
+      <div>
+        <dt>Gains latents (479)</dt>
+        <dd>{{ found.latent_gain | alcoAmount: places() }}</dd>
+      </div>
+      <div>
+        <dt>Pertes latentes (478)</dt>
+        <dd>{{ found.latent_loss | alcoAmount: places() }}</dd>
+      </div>
+      <div>
+        <dt>Provision actuelle (194)</dt>
+        <dd>{{ found.provision_before | alcoAmount: places() }}</dd>
+      </div>
+      <div>
+        <dt>{{ provisionMove().startsWith('-') ? 'Reprise (797)' : 'Dotation (697)' }}</dt>
+        <dd>{{ provisionMove() | alcoAmount: places() }}</dd>
+      </div>
+    </dl>
+    <p class="alco-caption">
+      Les écarts sont passés à la date choisie et contre-passés le lendemain : les factures gardent
+      leur montant ouvert, l’écart réel est passé à leur règlement.
+    </p>
+  }
+} @else {
+  <alco-loading variant="table" [rows]="6" [columns]="8" label="Chargement de la réévaluation…" />
+}

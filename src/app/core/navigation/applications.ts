@@ -190,6 +190,11 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
               path: 'analyse/livre-journal',
               permission: 'reporting.read',
             },
+            {
+              label: 'Réévaluation des devises',
+              path: 'analyse/reevaluation-devises',
+              permission: 'accounting.read',
+            },
           ]),
           ...group('Rapports de tiers', [
             { label: 'Échéances', path: 'echeances' },

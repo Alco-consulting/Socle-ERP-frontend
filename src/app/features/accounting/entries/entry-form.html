@@ -108,6 +108,13 @@
           <input alcoDatePicker type="date" formControlName="document_date" />
         </alco-form-field>
         <alco-form-field
+          label="Extourner au"
+          [optional]="true"
+          hint="Charges à payer, produits constatés d’avance : la contrepassation est passée à cette date à la validation."
+        >
+          <input alcoDatePicker type="date" formControlName="auto_reversal_date" />
+        </alco-form-field>
+        <alco-form-field
           label="Devise"
           [hint]="
             isNew

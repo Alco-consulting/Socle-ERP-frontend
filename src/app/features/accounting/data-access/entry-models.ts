@@ -45,6 +45,8 @@ export interface Entry {
   readonly period: CodeReference;
   readonly entry_date: string;
   readonly document_date: string | null;
+  /** Reversed at this date when validated (note backend 0071). */
+  readonly auto_reversal_date?: string | null;
   readonly document_reference: string;
   readonly description: string;
   readonly currency: string;
@@ -87,6 +89,7 @@ export interface EntryWrite {
   readonly description: string;
   readonly document_reference?: string;
   readonly document_date?: string | null;
+  readonly auto_reversal_date?: string | null;
   readonly currency?: string;
   readonly rounding?: RoundingMode;
   readonly lines: readonly EntryLineWrite[];

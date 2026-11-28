@@ -91,6 +91,7 @@ const HEADER_FIELDS = [
   'description',
   'document_reference',
   'document_date',
+  'auto_reversal_date',
   'currency',
   'rounding',
 ] as const;
@@ -200,6 +201,8 @@ export class EntryFormPage {
       validators: Validators.maxLength(64),
     }),
     document_date: new FormControl('', { nonNullable: true }),
+    /** Reversed at this date when validated (note backend 0071). */
+    auto_reversal_date: new FormControl('', { nonNullable: true }),
     currency: new FormControl('', { nonNullable: true }),
     rounding: new FormControl('', { nonNullable: true }),
     lines: new FormArray<LineForm>(this.isNew ? [this.lineForm(), this.lineForm()] : []),
@@ -470,6 +473,7 @@ export class EntryFormPage {
         ? { document_reference: value.document_reference.trim() }
         : {}),
       ...(value.document_date ? { document_date: value.document_date } : {}),
+      ...(value.auto_reversal_date ? { auto_reversal_date: value.auto_reversal_date } : {}),
       ...(value.currency ? { currency: value.currency } : {}),
       ...(value.rounding ? { rounding: value.rounding as RoundingMode } : {}),
       lines: this.lineWrites(),
@@ -485,6 +489,9 @@ export class EntryFormPage {
     }
     if (controls.document_reference.dirty) {
       changes['document_reference'] = value.document_reference.trim();
+    }
+    if (controls.auto_reversal_date.dirty) {
+      changes['auto_reversal_date'] = value.auto_reversal_date || null;
     }
     if (controls.document_date.dirty) {
       changes['document_date'] = value.document_date || null;
@@ -555,6 +562,7 @@ export class EntryFormPage {
       description: entry.description,
       document_reference: entry.document_reference,
       document_date: entry.document_date ?? '',
+      auto_reversal_date: entry.auto_reversal_date ?? '',
       currency: entry.currency,
       rounding: entry.rounding,
     });

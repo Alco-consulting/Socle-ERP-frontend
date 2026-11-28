@@ -217,6 +217,12 @@ export const ACCOUNTING_ROUTES: Routes = [
         (m) => m.IncomeStatementPage,
       ),
   },
+  // Analyse › Réévaluation des devises, as Odoo's (note backend 0070).
+  {
+    path: 'analyse/reevaluation-devises',
+    data: { breadcrumb: 'Réévaluation des devises' },
+    loadComponent: () => import('./revaluation/revaluation-page').then((m) => m.RevaluationPage),
+  },
   // Analyse › Livre-journal: the posted entries in date order, printable (note backend 0068).
   {
     path: 'analyse/livre-journal',

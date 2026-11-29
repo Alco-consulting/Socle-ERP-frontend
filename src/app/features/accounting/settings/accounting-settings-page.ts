@@ -8,11 +8,17 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
+import { firstValueFrom, forkJoin, map, of } from 'rxjs';
 
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes';
 import { SessionStore } from '../../../core/session/session.store';
+import {
+  AlcoAutocomplete,
+  AutocompleteOption,
+  AutocompleteSearch,
+} from '../../../shared/forms/autocomplete';
+import { AlcoFormField } from '../../../shared/forms/form-field';
 import { AlcoButton } from '../../../shared/ui/button/button';
 import { AlcoErrorState } from '../../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../../shared/ui/loading/loading';
@@ -22,7 +28,11 @@ import { TaxesApi } from '../../taxes/data-access/taxes-api';
 import { TaxSettings } from '../../taxes/data-access/taxes-models';
 import { ACCOUNTING_REFERENTIAL_ERRORS } from '../accounting-presentation';
 import { EntriesApi } from '../data-access/entries-api';
-import { AccountingSettings } from '../data-access/entry-models';
+import {
+  AccountingSettings,
+  AccountingSettingsChanges,
+  SettingsAccount,
+} from '../data-access/entry-models';
 
 type AccountingSetting = keyof AccountingSettings;
 type Setting = AccountingSetting | keyof TaxSettings;
@@ -31,12 +41,17 @@ type Setting = AccountingSetting | keyof TaxSettings;
 const PERMISSION: Readonly<Record<Setting, string>> = {
   submission_required: 'accounting.manage_journals',
   parent_accounts_postable: 'accounting.manage_accounts',
+  exchange_gain_account: 'accounting.manage_accounts',
+  exchange_loss_account: 'accounting.manage_accounts',
   declaration_check_required: 'taxes.update',
 };
-const ACCOUNTING_SETTINGS: readonly AccountingSetting[] = [
-  'submission_required',
-  'parent_accounts_postable',
-];
+const ACCOUNTING_SETTINGS = ['submission_required', 'parent_accounts_postable'] as const;
+/** The exchange gain and loss accounts of the payments in a currency (note 0072). */
+const EXCHANGE_ACCOUNTS = ['exchange_gain_account', 'exchange_loss_account'] as const;
+
+function accountOption(account: SettingsAccount | null | undefined): AutocompleteOption | null {
+  return account ? { id: account.public_id, label: account.code, detail: account.name } : null;
+}
 
 interface Loaded {
   readonly accounting: AccountingSettings;
@@ -47,7 +62,15 @@ interface Loaded {
 /** Comptabilité › Configuration › Paramètres comptables, as Odoo's settings: one box each. */
 @Component({
   selector: 'alco-accounting-settings-page',
-  imports: [ReactiveFormsModule, AlcoButton, AlcoErrorState, AlcoLoading, AlcoPageHeader],
+  imports: [
+    ReactiveFormsModule,
+    AlcoAutocomplete,
+    AlcoButton,
+    AlcoErrorState,
+    AlcoFormField,
+    AlcoLoading,
+    AlcoPageHeader,
+  ],
   templateUrl: './accounting-settings-page.html',
   styleUrls: ['../accounting-sheet.scss', './accounting-settings-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,9 +84,15 @@ export class AccountingSettingsPage {
   protected readonly form = new FormGroup({
     submission_required: new FormControl(true, { nonNullable: true }),
     parent_accounts_postable: new FormControl(false, { nonNullable: true }),
+    exchange_gain_account: new FormControl<AutocompleteOption | null>(null),
+    exchange_loss_account: new FormControl<AutocompleteOption | null>(null),
     declaration_check_required: new FormControl(true, { nonNullable: true }),
   });
 
+  protected readonly searchAccounts: AutocompleteSearch = (term) =>
+    this.api
+      .postableAccounts(term)
+      .pipe(map((accounts) => accounts.map((account) => accountOption(account)!)));
   protected readonly settings = signal<Loaded | null>(null);
   protected readonly loadError = signal<UserError | null>(null);
   protected readonly saving = signal(false);
@@ -161,22 +190,32 @@ export class AccountingSettingsPage {
 
   private fill(settings: Loaded): void {
     this.settings.set(settings);
+    const accounting = settings.accounting;
     this.form.reset({
-      ...settings.accounting,
+      submission_required: accounting.submission_required,
+      parent_accounts_postable: accounting.parent_accounts_postable,
+      exchange_gain_account: accountOption(accounting.exchange_gain_account),
+      exchange_loss_account: accountOption(accounting.exchange_loss_account),
       declaration_check_required: settings.taxes?.declaration_check_required ?? true,
     });
   }
 
   /** Only the boxes changed and allowed: each setting needs its own permission. */
-  private accountingChanges(settings: AccountingSettings): Partial<AccountingSettings> {
+  private accountingChanges(settings: AccountingSettings): AccountingSettingsChanges {
     const value = this.form.getRawValue();
     const allowed = this.allowed();
-    const changes: Partial<Record<AccountingSetting, boolean>> = {};
+    const changes: Record<string, boolean | string | null> = {};
     for (const name of ACCOUNTING_SETTINGS) {
       if (allowed[name] && value[name] !== settings[name]) {
         changes[name] = value[name];
       }
     }
-    return changes;
+    for (const name of EXCHANGE_ACCOUNTS) {
+      const chosen = value[name]?.id ?? null;
+      if (allowed[name] && chosen !== (settings[name]?.public_id ?? null)) {
+        changes[name] = chosen;
+      }
+    }
+    return changes as AccountingSettingsChanges;
   }
 }

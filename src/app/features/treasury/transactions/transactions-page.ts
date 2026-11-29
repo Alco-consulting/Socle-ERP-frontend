@@ -46,6 +46,7 @@ import {
 import { EntriesApi } from '../../accounting/data-access/entries-api';
 import { LetterableLine } from '../../accounting/data-access/lettering-models';
 import { LetteringApi } from '../../accounting/data-access/lettering-api';
+import { CurrenciesApi } from '../../currencies/data-access/currencies-api';
 import { PartnersApi } from '../../partners/data-access/partners-api';
 import {
   TransactionCounterpart,
@@ -124,6 +125,7 @@ export class TransactionsPage {
   private readonly entries = inject(EntriesApi);
   private readonly lettering = inject(LetteringApi);
   private readonly partners = inject(PartnersApi);
+  private readonly currencyApi = inject(CurrenciesApi);
   private readonly navigation = inject(NavigationService);
   private readonly session = inject(SessionStore);
   private readonly route = inject(ActivatedRoute);
@@ -236,7 +238,8 @@ export class TransactionsPage {
   protected readonly gap = computed(() => {
     const value = this.value();
     const line = this.openLines().find((item) => item.public_id === value.line);
-    if (!this.hasPartner() || !line) {
+    if (!this.hasPartner() || !line || line.foreign_currency) {
+      // An invoice in a currency: the difference is the exchange gain or loss (note 0072).
       return '';
     }
     const typed = normalizeDecimalInput(
@@ -268,6 +271,16 @@ export class TransactionsPage {
     const amount = (text: string) => Number(normalizeDecimalInput(text.trim()) || 0);
     const after = Number(found.balance) + amount(value.amountIn) - amount(value.amountOut);
     return `${this.money(after.toFixed(this.decimals()))} ${found.currency}`;
+  });
+
+  /** An invoice in another currency chosen: its exchange difference goes to gain or loss. */
+  protected readonly exchangeNote = computed(() => {
+    const value = this.value();
+    const line = this.openLines().find((item) => item.public_id === value.line);
+    return this.hasPartner() && line?.foreign_currency
+      ? `Facture en ${line.foreign_currency} : l’écart de change avec sa valeur ` +
+          'passe en gain ou perte de change.'
+      : '';
   });
 
   protected readonly searchPartners: AutocompleteSearch = (term) =>
@@ -312,11 +325,23 @@ export class TransactionsPage {
   protected lineLabel(line: LetterableLine): string {
     const name = line.document_reference || line.entry.entry_number;
     const day = formatDate(line.entry_date, 'dd/MM/yyyy', this.locale);
-    return `${name} · ${day} · ${this.money(line.open_amount)} ${line.currency}`;
+    const open = `${this.money(line.open_amount, line.currency)} ${line.currency}`;
+    if (line.foreign_currency && line.foreign_open_amount) {
+      const foreign = this.money(line.foreign_open_amount, line.foreign_currency);
+      return `${name} · ${day} · ${foreign} ${line.foreign_currency} (≈ ${open})`;
+    }
+    return `${name} · ${day} · ${open}`;
   }
 
-  protected money(value: string): string {
-    return formatDecimal(trimDecimalZeros(value, this.decimals()), this.decimals());
+  /** An amount in the journal's currency, or in `currency` with its own decimals. */
+  protected money(value: string, currency?: string): string {
+    const decimals = currency ? this.decimalsOf(currency) : this.decimals();
+    return formatDecimal(trimDecimalZeros(value, decimals), decimals);
+  }
+
+  private decimalsOf(currency: string): number {
+    const found = this.currencies.value()?.find((item) => item.code === currency);
+    return found?.decimal_places ?? this.decimals();
   }
 
   protected goTo(page: number): void {
@@ -551,10 +576,42 @@ export class TransactionsPage {
       return;
     }
     const controls = this.form.controls;
-    const amount = trimDecimalZeros(line.open_amount, this.decimals());
     const owedToCompany = line.side === 'debit';
-    controls.amountIn.setValue(owedToCompany ? amount : '', { emitEvent: false });
-    controls.amountOut.setValue(owedToCompany ? '' : amount, { emitEvent: false });
+    const fill = (value: string) => {
+      const amount = trimDecimalZeros(value, this.decimals());
+      controls.amountIn.setValue(owedToCompany ? amount : '', { emitEvent: false });
+      controls.amountOut.setValue(owedToCompany ? '' : amount, { emitEvent: false });
+      // The typed amounts feed the computed signals: one change event.
+      controls.amountIn.updateValueAndValidity();
+    };
+    const journal = this.account()?.currency ?? line.currency;
+    const foreign = line.foreign_currency;
+    if (foreign && line.foreign_open_amount) {
+      if (foreign === journal) {
+        fill(line.foreign_open_amount);
+      } else {
+        // Paid from a journal in another currency: the invoice's rest at the day's rate.
+        fill(line.open_amount);
+        this.currencyApi
+          .convert({
+            amount: line.foreign_open_amount,
+            source_currency: foreign,
+            target_currency: journal,
+            date: controls.date.value,
+            rounding: 'half_up',
+          })
+          .subscribe({
+            next: (found) => {
+              if (controls.line.value === id) {
+                fill(found.rounded_amount);
+              }
+            },
+            error: () => undefined,
+          });
+      }
+    } else {
+      fill(line.open_amount);
+    }
     if (!controls.description.value.trim()) {
       controls.description.setValue(
         `Règlement ${line.document_reference || line.entry.entry_number}`,

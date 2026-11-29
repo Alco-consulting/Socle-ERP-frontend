@@ -93,6 +93,39 @@
       </div>
     </section>
 
+    <section class="alco-form-section" aria-labelledby="exchange-title">
+      <div class="alco-form-section__intro">
+        <h2 id="exchange-title" class="alco-section-title">Change</h2>
+        <p>Les écarts de change des paiements de factures en devise.</p>
+      </div>
+      <div class="settings">
+        <alco-form-field
+          label="Gains de change"
+          hint="Vide : le premier compte 776 du plan."
+          [optional]="true"
+        >
+          <alco-autocomplete
+            formControlName="exchange_gain_account"
+            [search]="searchAccounts"
+            placeholder="776 du plan"
+            emptyText="Aucun compte ne correspond."
+          />
+        </alco-form-field>
+        <alco-form-field
+          label="Pertes de change"
+          hint="Vide : le premier compte 676 du plan."
+          [optional]="true"
+        >
+          <alco-autocomplete
+            formControlName="exchange_loss_account"
+            [search]="searchAccounts"
+            placeholder="676 du plan"
+            emptyText="Aucun compte ne correspond."
+          />
+        </alco-form-field>
+      </div>
+    </section>
+
     @if (settings()?.taxes) {
       <section class="alco-form-section" aria-labelledby="taxes-title">
         <div class="alco-form-section__intro">

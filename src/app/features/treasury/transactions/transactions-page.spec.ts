@@ -223,6 +223,42 @@ describe('Réconciliation bancaire (treasury/accounts/{id}/transactions/, note b
     expect(text(row(element).querySelector('.running'))).toBe('12 008 500 GNF');
   });
 
+  it('an invoice in USD paid from a GNF journal: its rest at the day’s rate (note backend 0072)', async () => {
+    const { component, element, stable } = await open();
+    const form = component['form'];
+    await press(element, 'Partenaire', stable);
+    form.controls.partner.setValue({ id: 'p-1', label: 'Société Kaloum SARL' });
+    httpMock()
+      .expectOne((req) => req.url === '/api/v1/accounting/letterable-lines/')
+      .flush(
+        page([
+          {
+            ...INVOICE,
+            open_amount: '8600000.000000',
+            foreign_currency: 'USD',
+            foreign_amount: '1000.000000',
+            foreign_open_amount: '1000.00',
+          },
+        ]),
+      );
+    await stable();
+    const options = Array.from(
+      row(element).querySelectorAll<HTMLOptionElement>('select[formControlName="line"] option'),
+    ).map((option) => text(option));
+    expect(options[1]).toBe('FV-2026-0002 · 01/10/2026 · 1 000 USD (≈ 8 600 000 GNF)');
+
+    form.controls.line.setValue('l-fv1');
+    const convert = httpMock().expectOne((req) => req.url === '/api/v1/currencies/convert/');
+    expect(convert.request.params.get('amount')).toBe('1000.00');
+    expect(convert.request.params.get('source_currency')).toBe('USD');
+    expect(convert.request.params.get('target_currency')).toBe('GNF');
+    convert.flush({ rounded_amount: '8650000' });
+    await stable();
+    expect(form.getRawValue().amountIn).toBe('8650000');
+    expect(row(element).querySelector('alco-autocomplete[formControlName="writeOff"]')).toBeNull();
+    expect(text(row(element))).toContain('passe en gain ou perte de change');
+  });
+
   it('an invoice not paid exactly: its difference, settled on the account chosen (note backend 0065)', async () => {
     const { component, element, stable } = await open();
     const form = component['form'];

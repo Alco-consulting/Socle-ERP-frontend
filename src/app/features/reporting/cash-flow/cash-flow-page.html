@@ -1,0 +1,90 @@
+<div class="report-bar">
+  <div class="report-plate alco-plate">
+    <h1 class="report-title">Tableau des flux de trésorerie</h1>
+  </div>
+  <div class="report-bench alco-bench">
+    <alco-report-period
+      [kind]="periodKind()"
+      [anchor]="anchor()"
+      [period]="period()"
+      (chosen)="choosePeriod($event)"
+    />
+    <span class="currency" title="Montants en devise de la société">En {{ currency() }}</span>
+  </div>
+</div>
+
+@if (unposted()) {
+  <p class="banner" role="note">
+    Il y a des
+    <a [routerLink]="draftsUrl" [queryParams]="draftsQuery()">pièces non comptabilisées</a>
+    jusqu’à cette date : elles ne sont pas comptées.
+  </p>
+}
+@for (note of notes(); track note) {
+  <p class="banner" role="note">{{ note }}</p>
+}
+@if (flows.value()?.unclassified; as unclassified) {
+  @if (unclassified.length > 0) {
+    <p class="banner banner--warning" role="note">
+      Comptes rangés dans aucune rubrique, non comptés : {{ unclassified.join(', ') }}.
+    </p>
+  }
+}
+@if (unbalanced(); as totals) {
+  <p class="banner banner--warning" role="note">
+    La trésorerie de fin ({{ totals.flows | alcoAmount: decimals() }}) diffère de celle du bilan ({{
+      totals.sheet | alcoAmount: decimals()
+    }}).
+  </p>
+}
+
+@if (failure(); as error) {
+  <alco-error-state
+    [title]="error.title"
+    [message]="error.message"
+    [code]="error.code"
+    [correlationId]="error.correlationId ?? ''"
+    retryLabel="Réessayer"
+    (retry)="flows.reload()"
+  />
+} @else if (flows.value(); as found) {
+  <div class="sheet" [class.reloading]="flows.loading()">
+    <table>
+      <caption class="alco-sr-only">
+        Tableau des flux de trésorerie
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="col-code">Réf.</th>
+          <th scope="col">Libellé</th>
+          <th scope="col" class="num">{{ found.scope.fiscal_year.code }}</th>
+          @if (found.previous_scope; as previous) {
+            <th scope="col" class="num">{{ previous.fiscal_year.code }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of found.lines; track $index) {
+          @if (line.kind === 'heading') {
+            <tr class="heading">
+              <th scope="colgroup" [attr.colspan]="found.previous_scope ? 4 : 3">
+                {{ line.name }}
+              </th>
+            </tr>
+          } @else {
+            <tr [class.total]="line.kind !== 'line'">
+              <td class="col-code">{{ line.code }}</td>
+              <td>{{ line.name }}</td>
+              <td class="num">{{ line.amount ?? '0' | alcoAmount: decimals() }}</td>
+              @if (found.previous_scope) {
+                <td class="num">{{ line.previous ?? '0' | alcoAmount: decimals() }}</td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <alco-loading variant="table" [rows]="10" [columns]="3" label="Chargement du tableau…" />
+}

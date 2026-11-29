@@ -208,6 +208,13 @@ export const ACCOUNTING_ROUTES: Routes = [
       import('../reporting/balance-sheet/balance-sheet-page').then((m) => m.BalanceSheetPage),
   },
   { path: 'analyse/etats-financiers', pathMatch: 'full', redirectTo: 'analyse/bilan' },
+  // Analyse › Tableau des flux de trésorerie, SYSCOHADA's rubrics (note backend 0073).
+  {
+    path: 'analyse/flux-de-tresorerie',
+    data: { breadcrumb: 'Tableau des flux de trésorerie' },
+    loadComponent: () =>
+      import('../reporting/cash-flow/cash-flow-page').then((m) => m.CashFlowPage),
+  },
   // Analyse › Compte de résultat, charges facing products (note backend 0055).
   {
     path: 'analyse/resultat',

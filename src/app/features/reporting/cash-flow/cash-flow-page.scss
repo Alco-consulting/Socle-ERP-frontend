@@ -1,0 +1,45 @@
+@use '../report-frame';
+
+// The tableau des flux (note backend 0073): one row per rubric, headings and totals marked.
+.sheet {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+thead th {
+  border-bottom: var(--border-width) solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.col-code {
+  width: 3.5rem;
+  color: var(--color-text-muted);
+}
+
+.heading th {
+  padding-top: var(--space-3);
+  font-weight: var(--font-weight-semibold);
+}
+
+.total td {
+  border-top: var(--border-width) solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+}

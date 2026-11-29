@@ -6,6 +6,7 @@ import {
   AccountLedger,
   BalanceQuery,
   BalanceSheet,
+  CashFlow,
   GeneralLedger,
   GeneralLedgerQuery,
   IncomeStatement,
@@ -115,6 +116,13 @@ export class ReportingApi {
   /** `reporting.read_financial_statements`: the bilan at `dateTo` (note backend 0056). */
   balanceSheet(dateFrom: string, dateTo: string): Observable<BalanceSheet> {
     return this.api.get<BalanceSheet>('reporting/balance-sheet/', {
+      params: { date_from: dateFrom, date_to: dateTo },
+    });
+  }
+
+  /** The tableau des flux de trésorerie (note backend 0073). */
+  cashFlow(dateFrom: string, dateTo: string): Observable<CashFlow> {
+    return this.api.get<CashFlow>('reporting/cash-flow/', {
       params: { date_from: dateFrom, date_to: dateTo },
     });
   }

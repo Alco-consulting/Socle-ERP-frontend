@@ -123,6 +123,28 @@ export interface BalanceSheet {
   readonly warnings: readonly ReportWarning[];
 }
 
+/** `ReportingCashFlowLine`: an effect on the treasury, positive in, negative out. */
+export interface CashFlowLine {
+  readonly kind: 'heading' | 'opening' | 'line' | 'total';
+  /** SYSCOHADA's reference (ZA, FA…); '' for a heading. */
+  readonly code: string;
+  readonly name: string;
+  readonly amount: string | null;
+  /** The previous fiscal year's, if there is one. */
+  readonly previous: string | null;
+}
+
+/** `ReportingCashFlow` (`GET reporting/cash-flow/`, note backend 0073). */
+export interface CashFlow {
+  readonly scope: ReportScope;
+  readonly previous_scope: ReportScope | null;
+  readonly lines: readonly CashFlowLine[];
+  /** The balance sheet's net treasury at the end date. */
+  readonly treasury: string;
+  readonly unclassified: readonly string[];
+  readonly warnings: readonly ReportWarning[];
+}
+
 /** `ReportingWarning`: said by its code. */
 export interface ReportWarning {
   readonly code: string;

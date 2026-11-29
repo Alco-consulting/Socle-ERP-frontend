@@ -27,7 +27,13 @@ import { AlcoPageHeader } from '../../shared/ui/page-header/page-header';
 import { AlcoToastService } from '../../shared/ui/toast/toast.service';
 import { ClosingReasonDialogService } from '../closing/reason-dialog';
 import { referencePlaces } from '../currencies/reference-places';
-import { ASSET_ERRORS, ASSET_STATUS, LINE_STATUS, durationText } from './assets-presentation';
+import {
+  ASSET_ERRORS,
+  ASSET_STATUS,
+  LINE_STATUS,
+  durationText,
+  linearRate,
+} from './assets-presentation';
 import { AssetsApi } from './data-access/assets-api';
 import { DepreciationLine } from './data-access/assets-models';
 import { DisposeDialogService } from './dispose-dialog';
@@ -70,11 +76,15 @@ export class AssetDetailPage {
   protected readonly busy = signal<string | null>(null);
 
   /** The accounting plan in force (its last version once closed by a disposal). */
-  protected readonly lines = computed<readonly DepreciationLine[]>(() => {
+  protected readonly plan = computed(() => {
     const accounting = (this.plans.value() ?? []).filter((plan) => plan.kind === 'accounting');
-    const current = accounting.find((plan) => plan.status === 'active') ?? accounting.at(-1);
-    return (current?.lines ?? []).filter((line) => line.status !== 'superseded');
+    return accounting.find((plan) => plan.status === 'active') ?? accounting.at(-1) ?? null;
   });
+  protected readonly lines = computed<readonly DepreciationLine[]>(() =>
+    (this.plan()?.lines ?? []).filter((line) => line.status !== 'superseded'),
+  );
+  /** The referent's table (note backend 0074): one row a year. */
+  protected readonly years = computed(() => this.plan()?.years ?? []);
   protected readonly isDraft = computed(() => this.asset.value()?.status === 'draft');
   protected readonly canEdit = computed(() => this.isDraft() && this.session.can('assets.update'));
   protected readonly canConfirm = computed(
@@ -112,6 +122,10 @@ export class AssetDetailPage {
 
   protected duration(months: number): string {
     return durationText(months);
+  }
+
+  protected rate(months: number): string {
+    return linearRate(months);
   }
 
   protected lineStatus(line: DepreciationLine): string {

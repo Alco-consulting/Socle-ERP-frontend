@@ -20,9 +20,9 @@ import { AlcoLoading } from '../../shared/ui/loading/loading';
 import { AlcoPageHeader } from '../../shared/ui/page-header/page-header';
 import { AlcoToastService } from '../../shared/ui/toast/toast.service';
 import { localToday } from '../../shared/utils/dates';
-import { normalizeDecimalInput, trimDecimalZeros } from '../../shared/utils/decimal';
+import { isZeroDecimal, normalizeDecimalInput, trimDecimalZeros } from '../../shared/utils/decimal';
 import { EntriesApi } from '../accounting/data-access/entries-api';
-import { ASSET_ERRORS } from './assets-presentation';
+import { ASSET_ERRORS, linearRate } from './assets-presentation';
 import { AssetsApi } from './data-access/assets-api';
 import { Asset, AssetWrite } from './data-access/assets-models';
 
@@ -78,11 +78,33 @@ export class AssetFormPage {
       validators: Validators.required,
     }),
     gross_value: new FormControl('', { nonNullable: true, validators: Validators.required }),
-    duration_months: new FormControl<number | null>(null, {
-      validators: [Validators.required, Validators.min(1), Validators.max(1200)],
+    /** Asked in years (n); kept in months by the server. */
+    duration_years: new FormControl<number | null>(null, {
+      validators: [Validators.required, Validators.min(1), Validators.max(100)],
     }),
+    commissioning_date: new FormControl('', { nonNullable: true }),
+    residual_value: new FormControl('', { nonNullable: true }),
     reference: new FormControl('', { nonNullable: true, validators: Validators.maxLength(64) }),
     partner: new FormControl<AutocompleteOption | null>(null),
+  });
+
+  private readonly value = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+  /** Taux linéaire = 1 / n. */
+  protected readonly rate = computed(() => {
+    const years = Number(this.value().duration_years);
+    return years >= 1 ? linearRate(years * 12) : '';
+  });
+  /** The category's depreciation and expense accounts (the posting uses them). */
+  protected readonly accounts = computed(() => {
+    const chosen = this.categories().find((item) => item.public_id === this.value().category);
+    return chosen
+      ? {
+          depreciation: chosen.accumulated_depreciation_account?.code ?? '—',
+          expense: chosen.depreciation_expense_account?.code ?? '—',
+        }
+      : null;
   });
 
   /** The company's partners, searched by code or name: the supplier of the asset. */
@@ -109,7 +131,9 @@ export class AssetFormPage {
     this.form.controls.category.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       const chosen = this.categories().find((category) => category.public_id === id);
       if (chosen) {
-        this.form.controls.duration_months.setValue(chosen.default_duration_months);
+        this.form.controls.duration_years.setValue(
+          Math.max(1, Math.round(chosen.default_duration_months / 12)),
+        );
       }
     });
   }
@@ -124,14 +148,19 @@ export class AssetFormPage {
     if (amount === null) {
       this.form.controls.gross_value.setErrors({ server: 'Saisissez un montant (ex. 150000).' });
     }
-    if (this.form.invalid || amount === null) {
+    const residualText = this.form.controls.residual_value.value.trim();
+    const residual = residualText ? normalizeDecimalInput(residualText) : '0';
+    if (residual === null) {
+      this.form.controls.residual_value.setErrors({ server: 'Saisissez un montant (ex. 0).' });
+    }
+    if (this.form.invalid || amount === null || residual === null) {
       return;
     }
     this.saving.set(true);
     try {
       const saved = this.assetId
-        ? await firstValueFrom(this.api.updateAsset(this.assetId, this.payload(amount)))
-        : await firstValueFrom(this.api.createAsset(this.payload(amount)));
+        ? await firstValueFrom(this.api.updateAsset(this.assetId, this.payload(amount, residual)))
+        : await firstValueFrom(this.api.createAsset(this.payload(amount, residual)));
       this.form.markAsPristine();
       this.toast.success('Immobilisation enregistrée.');
       await this.router.navigate(this.isNew ? ['..', saved.public_id] : ['..'], {
@@ -144,7 +173,7 @@ export class AssetFormPage {
     }
   }
 
-  private payload(amount: string): AssetWrite {
+  private payload(amount: string, residual: string): AssetWrite {
     const value = this.form.getRawValue();
     return {
       category: value.category,
@@ -153,7 +182,9 @@ export class AssetFormPage {
       acquisition_date: value.acquisition_date,
       currency: this.session.activeCompany()?.currency ?? '',
       gross_value: amount,
-      duration_months: Number(value.duration_months),
+      residual_value: residual,
+      commissioning_date: value.commissioning_date || null,
+      duration_months: Number(value.duration_years) * 12,
       partner: value.partner?.id ?? null,
     };
   }
@@ -166,7 +197,11 @@ export class AssetFormPage {
         category: asset.category.public_id,
         acquisition_date: asset.acquisition_date,
         gross_value: trimDecimalZeros(asset.gross_value, 0),
-        duration_months: asset.duration_months,
+        duration_years: Math.max(1, Math.round(asset.duration_months / 12)),
+        commissioning_date: asset.commissioning_date ?? '',
+        residual_value: isZeroDecimal(asset.residual_value)
+          ? ''
+          : trimDecimalZeros(asset.residual_value, 0),
         reference: asset.reference,
         partner: asset.partner ? { id: asset.partner.public_id, label: asset.partner.code } : null,
       },

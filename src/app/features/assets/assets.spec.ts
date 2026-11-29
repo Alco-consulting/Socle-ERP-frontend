@@ -213,7 +213,11 @@ describe('Immobilisations', () => {
     field('gross_value').value = '48 000 000';
     field('gross_value').dispatchEvent(new Event('input'));
     await stable();
-    expect((field('duration_months') as HTMLInputElement).value).toBe('48');
+    expect((field('duration_years') as HTMLInputElement).value).toBe('4');
+    expect(element.textContent).toContain('Taux linéaire : 25 %');
+    expect(element.textContent).toContain('Compte d’amortissement');
+    field('commissioning_date').value = '2026-02-01';
+    field('commissioning_date').dispatchEvent(new Event('input'));
     element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     await stable();
 
@@ -223,12 +227,47 @@ describe('Immobilisations', () => {
       name: 'Camion',
       currency: 'GNF',
       gross_value: '48000000',
+      residual_value: '0',
+      commissioning_date: '2026-02-01',
       duration_months: 48,
       partner: null,
     });
     request.flush(asset());
     await stable();
     expect(navigate).toHaveBeenCalled();
+  });
+
+  it('the sheet: the referent’s table, one row a year (note backend 0074)', async () => {
+    const { element, stable } = await open('/actifs/as-1');
+    httpMock()
+      .expectOne(`${BASE}as-1/`)
+      .flush(asset({ status: 'in_service', duration_months: 60 }));
+    httpMock()
+      .expectOne(`${BASE}as-1/schedule/`)
+      .flush([
+        {
+          ...plan(['accounted']),
+          depreciable_base: '40000000.000000',
+          years: [
+            {
+              year: 2026,
+              amount: '1733333.000000',
+              cumulative: '1733333.000000',
+              net_value: '38266667.000000',
+            },
+          ],
+        },
+      ]);
+    await stable();
+
+    const row = element.querySelector('table.years tbody tr')!;
+    const cells = Array.from(row.querySelectorAll('td')).map((cell) =>
+      (cell.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(cells[0]).toBe('2026');
+    expect(cells[2]).toBe('20 %');
+    expect(cells[3]).toMatch(/1\s733\s333/);
+    expect(element.textContent).toContain('Taux linéaire');
   });
 
   it('« Confirmer » a draft, after asking', async () => {

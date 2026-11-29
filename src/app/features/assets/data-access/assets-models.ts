@@ -86,6 +86,10 @@ export interface AssetWrite {
   readonly acquisition_date: string;
   readonly currency: string;
   readonly gross_value: string;
+  /** Kept above nothing: what the asset is still worth at the end (note backend 0074). */
+  readonly residual_value: string;
+  /** Put in service on « Confirmer »; `null`: the acquisition date. */
+  readonly commissioning_date: string | null;
   readonly duration_months: number;
   readonly partner: string | null;
 }
@@ -114,7 +118,19 @@ export interface DepreciationPlan {
   readonly kind: 'accounting' | 'tax';
   readonly version: number;
   readonly status: 'active' | 'superseded' | 'closed';
+  readonly duration_months?: number;
+  /** Valeur d'origine − valeur résiduelle. */
+  readonly depreciable_base?: string;
   readonly lines: readonly DepreciationLine[];
+  /** The lines by year, as the referent's table (note backend 0074). */
+  readonly years?: readonly PlanYear[];
+}
+
+export interface PlanYear {
+  readonly year: number;
+  readonly amount: string;
+  readonly cumulative: string;
+  readonly net_value: string;
 }
 
 export interface DisposalWrite {

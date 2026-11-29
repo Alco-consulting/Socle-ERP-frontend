@@ -33,6 +33,15 @@ export const DISPOSAL_KINDS: readonly { id: DisposalKind; label: string }[] = [
 ];
 
 /** « 5 ans », « 3 ans et 6 mois », « 18 mois ». */
+/** The linear rate, 1 / n: « 20 % » for 5 years (note backend 0074). */
+export function linearRate(months: number | null | undefined): string {
+  if (!months || months < 1) {
+    return '';
+  }
+  const rate = Math.round((1200 / months) * 100) / 100;
+  return `${String(rate).replace('.', ',')} %`;
+}
+
 export function durationText(months: number): string {
   const years = Math.floor(months / 12);
   const rest = months % 12;

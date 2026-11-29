@@ -60,12 +60,39 @@
           <input alcoInput inputmode="decimal" formControlName="gross_value" autocomplete="off" />
         </alco-form-field>
         <alco-form-field
-          label="Durée d’amortissement (mois)"
-          [required]="true"
-          hint="Celle de la catégorie, sauf si ce bien en a une autre."
+          label="Date de mise en service"
+          [optional]="true"
+          hint="Vide : celle d’acquisition."
         >
-          <input alcoInput type="number" min="1" step="1" formControlName="duration_months" />
+          <input alcoInput type="date" formControlName="commissioning_date" />
         </alco-form-field>
+        <alco-form-field label="Valeur résiduelle" [optional]="true" hint="Vide : 0.">
+          <input
+            alcoInput
+            inputmode="decimal"
+            formControlName="residual_value"
+            autocomplete="off"
+          />
+        </alco-form-field>
+        <alco-form-field
+          label="Durée d’utilisation (années)"
+          [required]="true"
+          [hint]="
+            rate()
+              ? 'Taux linéaire : ' + rate()
+              : 'Celle de la catégorie, sauf si ce bien en a une autre.'
+          "
+        >
+          <input alcoInput type="number" min="1" step="1" formControlName="duration_years" />
+        </alco-form-field>
+        @if (accounts(); as found) {
+          <alco-form-field label="Compte d’amortissement" hint="Celui de la catégorie.">
+            <input alcoInput [value]="found.depreciation" readonly />
+          </alco-form-field>
+          <alco-form-field label="Compte de dotation" hint="Celui de la catégorie.">
+            <input alcoInput [value]="found.expense" readonly />
+          </alco-form-field>
+        }
         <alco-form-field label="Fournisseur" [optional]="true">
           <alco-autocomplete
             formControlName="partner"

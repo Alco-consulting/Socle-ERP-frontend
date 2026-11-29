@@ -79,8 +79,16 @@
         <dd>{{ duration(current.duration_months) }}, linéaire</dd>
       </div>
       <div>
+        <dt>Taux linéaire</dt>
+        <dd>{{ rate(current.duration_months) }}</dd>
+      </div>
+      <div>
         <dt>Valeur d’acquisition</dt>
         <dd class="amount">{{ current.gross_value | alcoAmount: places() }}</dd>
+      </div>
+      <div>
+        <dt>Valeur résiduelle</dt>
+        <dd class="amount">{{ current.residual_value | alcoAmount: places() }}</dd>
       </div>
       <div>
         <dt>Amortissements cumulés</dt>
@@ -109,7 +117,42 @@
     </dl>
   </alco-card>
 
-  <alco-card title="Tableau d’amortissement" icon="calendar">
+  @if (years().length > 0) {
+    <alco-card title="Tableau d’amortissement" icon="calendar">
+      <table class="years">
+        <caption class="alco-sr-only">
+          Tableau d’amortissement par année
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Année</th>
+            <th scope="col" class="num">Base</th>
+            <th scope="col" class="num">Taux</th>
+            <th scope="col" class="num">Dotation</th>
+            <th scope="col" class="num">Cumul</th>
+            <th scope="col" class="num">Valeur nette</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (year of years(); track year.year) {
+            <tr>
+              <td>{{ year.year }}</td>
+              <td class="num">{{ plan()?.depreciable_base ?? '0' | alcoAmount: places() }}</td>
+              <td class="num">{{ rate(current.duration_months) }}</td>
+              <td class="num">{{ year.amount | alcoAmount: places() }}</td>
+              <td class="num">{{ year.cumulative | alcoAmount: places() }}</td>
+              <td class="num">{{ year.net_value | alcoAmount: places() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </alco-card>
+  }
+
+  <alco-card
+    [title]="years().length > 0 ? 'Dotations par mois' : 'Tableau d’amortissement'"
+    icon="calendar"
+  >
     @if (lines().length === 0) {
       <p class="note">
         @if (current.status === 'draft') {

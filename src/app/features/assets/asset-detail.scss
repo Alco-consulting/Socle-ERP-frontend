@@ -33,3 +33,28 @@
   margin: 0;
   color: var(--color-text-muted);
 }
+
+// The referent's table (note backend 0074): one row a year.
+.years {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-2);
+    text-align: left;
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  thead th {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

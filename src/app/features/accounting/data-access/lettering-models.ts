@@ -44,6 +44,11 @@ export interface LetterableLine {
   readonly lettered_amount: string;
   readonly open_amount: string;
   readonly status: LineLetteringStatus;
+  /** An invoice in another currency (note backend 0069): its currency, else `null`. */
+  readonly foreign_currency?: string | null;
+  readonly foreign_amount?: string | null;
+  /** What remains open, in that currency (note backend 0072). */
+  readonly foreign_open_amount?: string | null;
 }
 
 /** `AccountingLetteringItem`: the amount lettered on one line. */

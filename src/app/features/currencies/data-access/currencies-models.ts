@@ -62,3 +62,21 @@ export interface RateWrite {
   readonly rate_date: string;
   readonly source: string;
 }
+
+/** `GET currencies/convert/`: what to convert. */
+export interface ConversionQuery {
+  readonly amount: string;
+  readonly source_currency: string;
+  readonly target_currency: string;
+  readonly date: string;
+  readonly rounding: 'half_up' | 'half_even';
+}
+
+/** `CurrencyConversion`: the amount converted, and the rates used. */
+export interface Conversion {
+  readonly amount: string;
+  readonly source_currency: string;
+  readonly target_currency: string;
+  readonly effective_date: string;
+  readonly rounded_amount: string;
+}

@@ -133,6 +133,8 @@
                               placeholder="Compte du contact"
                               emptyText="Aucun compte ne correspond."
                             />
+                          } @else if (exchangeNote(); as note) {
+                            <span class="alco-caption">{{ note }}</span>
                           } @else if (gap(); as difference) {
                             <!-- Not paid exactly: the difference settled on an account, if chosen. -->
                             <alco-autocomplete

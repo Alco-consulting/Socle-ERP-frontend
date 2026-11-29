@@ -109,6 +109,24 @@ export interface ReverseRequest {
 export interface AccountingSettings {
   readonly submission_required: boolean;
   readonly parent_accounts_postable: boolean;
+  /** Where a realized exchange gain goes (note 0072); `null`: the chart's 776. */
+  readonly exchange_gain_account?: SettingsAccount | null;
+  /** Where a realized exchange loss goes; `null`: the chart's 676. */
+  readonly exchange_loss_account?: SettingsAccount | null;
+}
+
+export interface SettingsAccount {
+  readonly public_id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+/** `PUT accounting/settings/`: only the settings changed; an account by its public id. */
+export interface AccountingSettingsChanges {
+  readonly submission_required?: boolean;
+  readonly parent_accounts_postable?: boolean;
+  readonly exchange_gain_account?: string | null;
+  readonly exchange_loss_account?: string | null;
 }
 
 /** Server-side filters of `GET accounting/entries/` (the API has no text search). */

@@ -6,6 +6,7 @@ import { PartnerSummary } from '../../partners/data-access/partner-models';
 import { Account } from './accounting-models';
 import {
   AccountingSettings,
+  AccountingSettingsChanges,
   Entry,
   EntryChanges,
   EntryCommand,
@@ -83,7 +84,7 @@ export class EntriesApi {
   }
 
   /** Only the settings given; each needs its own permission (the server checks). */
-  saveSettings(changes: Partial<AccountingSettings>): Observable<AccountingSettings> {
+  saveSettings(changes: AccountingSettingsChanges): Observable<AccountingSettings> {
     return this.api.put<AccountingSettings>('accounting/settings/', changes);
   }
 

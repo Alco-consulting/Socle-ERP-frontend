@@ -3,6 +3,8 @@ import { Observable } from 'rxjs';
 
 import { ApiClient, Paginated } from '../../../core/http/api-client';
 import {
+  Conversion,
+  ConversionQuery,
   Currency,
   CurrencyCreate,
   CurrencyQuery,
@@ -81,6 +83,11 @@ export class CurrenciesApi {
 
   recordRate(rate: RateWrite): Observable<CurrencyRate> {
     return this.api.post<CurrencyRate>(`${base}rates/`, rate);
+  }
+
+  /** An amount converted at the rate of the date (the latest one on or before it). */
+  convert(query: ConversionQuery): Observable<Conversion> {
+    return this.api.get<Conversion>(`${base}convert/`, { params: { ...query } });
   }
 
   /** A wrong rate is withdrawn (kept in the history, never changed), then entered again. */

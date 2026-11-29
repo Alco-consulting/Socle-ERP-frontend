@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
 
 import {
   clearCookie,
@@ -76,6 +77,23 @@ describe('Paramètres comptables (accounting/settings/)', () => {
     await fixture.whenStable();
     expect(box('submission_required').checked).toBe(false);
     expect(element.textContent).not.toContain('Annuler');
+  });
+
+  it('the exchange gain and loss accounts: shown, saved by their id (note backend 0072)', async () => {
+    await open();
+    expect(element.textContent).toContain('Gains de change');
+    expect(element.textContent).toContain('Pertes de change');
+    const form = (fixture.componentInstance as unknown as { form: FormGroup }).form;
+    form.controls['exchange_loss_account'].setValue({ id: 'a-676', label: '676100' });
+    form.markAsDirty();
+    await save();
+    const request = httpMock().expectOne({ method: 'PUT', url: URL });
+    expect(request.request.body).toEqual({ exchange_loss_account: 'a-676' });
+    request.flush({
+      ...SETTINGS,
+      exchange_loss_account: { public_id: 'a-676', code: '676100', name: 'Pertes de change' },
+    });
+    await settle();
   });
 
   it('nothing changed: no request', async () => {

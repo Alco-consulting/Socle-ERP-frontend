@@ -273,16 +273,6 @@ export class TransactionsPage {
     return `${this.money(after.toFixed(this.decimals()))} ${found.currency}`;
   });
 
-  /** An invoice in another currency chosen: its exchange difference goes to gain or loss. */
-  protected readonly exchangeNote = computed(() => {
-    const value = this.value();
-    const line = this.openLines().find((item) => item.public_id === value.line);
-    return this.hasPartner() && line?.foreign_currency
-      ? `Facture en ${line.foreign_currency} : l’écart de change avec sa valeur ` +
-          'passe en gain ou perte de change.'
-      : '';
-  });
-
   protected readonly searchPartners: AutocompleteSearch = (term) =>
     this.entries.partners(term).pipe(
       map((found) =>

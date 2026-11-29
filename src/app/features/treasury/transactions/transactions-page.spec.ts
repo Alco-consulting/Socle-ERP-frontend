@@ -256,7 +256,6 @@ describe('Réconciliation bancaire (treasury/accounts/{id}/transactions/, note b
     await stable();
     expect(form.getRawValue().amountIn).toBe('8650000');
     expect(row(element).querySelector('alco-autocomplete[formControlName="writeOff"]')).toBeNull();
-    expect(text(row(element))).toContain('passe en gain ou perte de change');
   });
 
   it('an invoice not paid exactly: its difference, settled on the account chosen (note backend 0065)', async () => {

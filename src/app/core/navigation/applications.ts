@@ -181,6 +181,11 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
               path: 'analyse/resultat',
               permission: 'reporting.read_financial_statements',
             },
+            {
+              label: 'Tableau des flux de trésorerie',
+              path: 'analyse/flux-de-tresorerie',
+              permission: 'reporting.read_financial_statements',
+            },
           ]),
           ...group('Rapports comptables', [
             { label: 'Balance comptable', path: 'analyse/balance', permission: 'reporting.read' },

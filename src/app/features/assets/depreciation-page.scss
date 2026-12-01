@@ -24,3 +24,33 @@
   margin: var(--space-3) 0 0;
   padding-left: var(--space-4);
 }
+
+.years {
+  width: 100%;
+  margin-top: var(--space-4);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-2);
+    text-align: left;
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  thead th {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  tfoot th,
+  tfoot td {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

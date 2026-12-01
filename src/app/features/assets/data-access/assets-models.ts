@@ -142,6 +142,16 @@ export interface DisposalWrite {
   readonly proceeds_account?: string;
 }
 
+/** An asset's depreciation of a year (note backend 0076): its entry, or none yet. */
+export interface YearDepreciation {
+  readonly asset: { readonly public_id: string; readonly code: string; readonly name: string };
+  readonly entry: string | null;
+  readonly entry_number: string;
+  readonly on: string;
+  readonly amount: string;
+  readonly status: 'planned' | 'draft' | 'validated';
+}
+
 /** « Comptabiliser les dotations jusqu'au… »: how many posted, the assets refused. */
 export interface PostedDepreciation {
   readonly posted: number;

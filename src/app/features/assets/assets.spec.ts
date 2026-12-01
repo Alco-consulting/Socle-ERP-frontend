@@ -326,31 +326,44 @@ describe('Immobilisations', () => {
     await stable();
   });
 
-  it('the depreciation due posted at once, the assets refused named', async () => {
+  it('the year’s drafts validated at once, the assets refused named (note backend 0076)', async () => {
     const { element, stable, button } = await open('/amortissements');
+    const year = new Date().getFullYear();
+    const row = {
+      asset: { public_id: 'as-1', code: 'TRA-000001', name: 'Camion' },
+      entry: 'e-1',
+      entry_number: '',
+      on: `${year}-12-31`,
+      amount: '4666667.000000',
+      status: 'draft',
+    };
     httpMock()
-      .expectOne((req) => req.url === `${BASE}depreciation-lines/`)
-      .flush({ count: 5, next: null, previous: null, results: [{}] });
+      .expectOne((req) => req.url === `${BASE}depreciation-years/`)
+      .flush([row]);
     await stable();
-    expect(element.textContent).toContain('5 dotations à comptabiliser');
+    expect(element.textContent).toContain('Camion · TRA-000001');
+    expect(element.textContent).toContain('Brouillon');
 
-    button('Comptabiliser')!.click();
+    button(`Valider les dotations de ${year}`)!.click();
+    await stable();
+    const post = httpMock().expectOne({
+      method: 'POST',
+      url: `${BASE}depreciation-lines/post-due/`,
+    });
+    expect(post.request.body).toEqual({ until: `${year}-12-31` });
+    post.flush({
+      posted: 4,
+      failures: [
+        {
+          asset: { public_id: 'as-2', code: 'MOB-000001', name: 'Bureau' },
+          code: 'assets_account_missing',
+        },
+      ],
+    });
     await stable();
     httpMock()
-      .expectOne({ method: 'POST', url: `${BASE}depreciation-lines/post-due/` })
-      .flush({
-        posted: 4,
-        failures: [
-          {
-            asset: { public_id: 'as-2', code: 'MOB-000001', name: 'Bureau' },
-            code: 'assets_account_missing',
-          },
-        ],
-      });
-    await stable();
-    httpMock()
-      .expectOne((req) => req.url === `${BASE}depreciation-lines/`)
-      .flush({ count: 1, next: null, previous: null, results: [{}] });
+      .expectOne((req) => req.url === `${BASE}depreciation-years/`)
+      .flush([{ ...row, status: 'validated' }]);
     await stable();
 
     expect(element.textContent).toContain('Bureau · MOB-000001');

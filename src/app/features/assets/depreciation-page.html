@@ -1,12 +1,12 @@
 <alco-page-header
   title="Amortissements"
-  subtitle="Les dotations de tous les biens, comptabilisées en une fois chaque mois ou avant la clôture."
+  subtitle="Les dotations de l’année, créées en brouillon à la mise en service, validées en fin d’année."
 />
 
-<alco-card title="Comptabiliser les dotations" icon="calendar">
-  <form class="post" (submit)="$event.preventDefault(); post()" novalidate>
-    <alco-form-field label="Jusqu’à la fin du mois de" [required]="true">
-      <input alcoInput type="month" [formControl]="month" />
+<alco-card title="Dotations de l’année" icon="calendar">
+  <form class="post" (submit)="$event.preventDefault(); validate()" novalidate>
+    <alco-form-field label="Année" [required]="true">
+      <input alcoInput type="number" min="1900" max="2999" step="1" [formControl]="year" />
     </alco-form-field>
     @if (canPost()) {
       <button
@@ -14,31 +14,58 @@
         type="submit"
         variant="primary"
         [loading]="posting()"
-        loadingLabel="Comptabilisation…"
-        [disabled]="due.value() === 0"
+        loadingLabel="Validation…"
+        [disabled]="toValidate() === 0"
       >
-        Comptabiliser
+        Valider les dotations de {{ chosen() }}
       </button>
     }
   </form>
-  <p class="note" role="status">
-    @switch (due.value()) {
-      @case (null) {
-        Calcul des dotations à passer…
-      }
-      @case (0) {
-        Aucune dotation à comptabiliser jusqu’à cette date.
-      }
-      @case (1) {
-        1 dotation à comptabiliser jusqu’à cette date.
-      }
-      @default {
-        {{ due.value() }} dotations à comptabiliser jusqu’à cette date.
-      }
+
+  @if (rows.value(); as found) {
+    @if (found.length === 0) {
+      <p class="note" role="status">Aucune dotation cette année.</p>
+    } @else {
+      <table class="years">
+        <caption class="alco-sr-only">
+          Dotations de l’année
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Bien</th>
+            <th scope="col">Date</th>
+            <th scope="col" class="num">Dotation</th>
+            <th scope="col">État</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of found; track $index) {
+            <tr>
+              <td>
+                <a [routerLink]="['../actifs', row.asset.public_id]">
+                  {{ row.asset.name }} · {{ row.asset.code }}
+                </a>
+              </td>
+              <td>{{ row.on | date: 'dd/MM/yyyy' }}</td>
+              <td class="num">{{ row.amount | alcoAmount: places() }}</td>
+              <td>{{ status(row) }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="2">Total</th>
+            <td class="num">{{ total() | alcoAmount: places() }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
     }
-  </p>
+  } @else {
+    <p class="note" role="status">Chargement des dotations…</p>
+  }
   @if (!canPost()) {
-    <p class="note">Votre profil ne permet pas de comptabiliser les dotations.</p>
+    <p class="note">Votre profil ne permet pas de valider les dotations.</p>
   }
 </alco-card>
 
@@ -46,7 +73,7 @@
   @if (done.failures.length > 0) {
     <alco-card title="Biens à corriger" icon="info">
       <p class="note">
-        {{ done.posted }} dotation{{ done.posted > 1 ? 's' : '' }} comptabilisée{{
+        {{ done.posted }} dotation{{ done.posted > 1 ? 's' : '' }} validée{{
           done.posted > 1 ? 's' : ''
         }}. Ces biens ont été laissés de côté : corrigez leur catégorie, puis recommencez.
       </p>

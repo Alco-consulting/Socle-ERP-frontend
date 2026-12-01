@@ -7,13 +7,11 @@ import { debounceTime } from 'rxjs';
 
 import { toUserError } from '../../core/errors/user-error';
 import { requestState } from '../../core/http/request-state';
-import { SessionStore } from '../../core/session/session.store';
 import { AlcoFormField } from '../../shared/forms/form-field';
 import { AlcoInput } from '../../shared/forms/input';
 import { AlcoAmountPipe } from '../../shared/pipes/amount.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
 import { AlcoBadge } from '../../shared/ui/badge/badge';
-import { AlcoButton } from '../../shared/ui/button/button';
 import { AlcoEmptyState } from '../../shared/ui/empty-state/empty-state';
 import { AlcoErrorState } from '../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../shared/ui/loading/loading';
@@ -33,7 +31,6 @@ import { Asset } from './data-access/assets-models';
     RouterLink,
     AlcoAmountPipe,
     AlcoBadge,
-    AlcoButton,
     AlcoCell,
     AlcoEmptyState,
     AlcoErrorState,
@@ -50,9 +47,7 @@ import { Asset } from './data-access/assets-models';
 })
 export class AssetListPage {
   private readonly api = inject(AssetsApi);
-  private readonly session = inject(SessionStore);
 
-  protected readonly canCreate = computed(() => this.session.can('assets.create'));
   protected readonly places = referencePlaces();
   protected readonly pageSize = ASSET_PAGE_SIZE;
   protected readonly page = signal(1);

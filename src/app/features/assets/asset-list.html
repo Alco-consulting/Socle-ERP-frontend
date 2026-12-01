@@ -1,10 +1,8 @@
-<alco-page-header title="Immobilisations" subtitle="Les biens de la société et leur valeur nette.">
-  @if (canCreate()) {
-    <div alcoPageActions>
-      <a alcoButton variant="primary" icon="plus" routerLink="nouvelle">Nouvelle immobilisation</a>
-    </div>
-  }
-</alco-page-header>
+<!-- Les biens naissent des factures fournisseurs (note backend 0075) : pas de bouton « Nouvelle ». -->
+<alco-page-header
+  title="Immobilisations"
+  subtitle="Les biens de la société et leur valeur nette."
+/>
 
 <alco-form-field label="Rechercher" class="search">
   <input alcoInput type="search" [formControl]="search" autocomplete="off" />

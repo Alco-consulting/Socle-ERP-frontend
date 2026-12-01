@@ -12,6 +12,7 @@ import {
   DepreciationPlan,
   DisposalWrite,
   PostedDepreciation,
+  YearDepreciation,
 } from './assets-models';
 
 export const ASSET_PAGE_SIZE = 50;
@@ -90,9 +91,10 @@ export class AssetsApi {
   }
 
   /** How many depreciation lines remain to post up to a date (their count only). */
-  dueCount(until: string): Observable<Paginated<unknown>> {
-    return this.api.get<Paginated<unknown>>(`${base}depreciation-lines/`, {
-      params: { status: 'planned', date_to: until, page_size: 1 },
+  /** Each asset's depreciation of the year, by entry (note backend 0076). */
+  depreciationYear(year: number): Observable<readonly YearDepreciation[]> {
+    return this.api.get<readonly YearDepreciation[]>(`${base}depreciation-years/`, {
+      params: { year },
     });
   }
 

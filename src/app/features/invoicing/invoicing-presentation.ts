@@ -153,6 +153,11 @@ export const INVOICING_ERRORS: ErrorCatalog = {
     message:
       'Il ne se remet plus en brouillon et ne s’annule plus : défaites d’abord le règlement ou l’avoir.',
   },
+  assets_invoice_asset_in_use: {
+    title: 'Une immobilisation créée par cette facture est déjà confirmée.',
+    message:
+      'La facture ne se remet plus en brouillon et ne s’annule plus : traitez d’abord l’immobilisation (cession ou mise au rebut).',
+  },
   invoicing_invoice_numbered: {
     title: 'Ce brouillon a déjà son numéro.',
     message: 'Il ne se supprime pas, pour ne pas laisser de trou : annulez-le.',

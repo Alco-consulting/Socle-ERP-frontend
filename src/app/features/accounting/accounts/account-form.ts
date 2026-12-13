@@ -47,7 +47,10 @@ import { TaxOption } from '../data-access/entry-models';
 import { taxOptionLabel } from '../../taxes/taxes-presentation';
 
 /** The types whose account gets an « Amortissement » section (note backend 0078). */
-const DEPRECIABLE: readonly DetailedType[] = ['asset_fixed', 'asset_non_current'];
+const DEPRECIABLE: readonly string[] = [
+  'asset_fixed',
+  'asset_non_current',
+] satisfies DetailedType[];
 
 const accountOption = (ref: AssetAccountSection['account'] | null): AutocompleteOption | null =>
   ref ? { id: ref.public_id, label: ref.code, detail: ref.name } : null;

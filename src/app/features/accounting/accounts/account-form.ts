@@ -18,6 +18,11 @@ import { ApiError, toApiError } from '../../../core/http/api-error';
 import { BreadcrumbService } from '../../../core/navigation/route-trail';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes';
 import { SessionStore } from '../../../core/session/session.store';
+import {
+  AlcoAutocomplete,
+  AutocompleteOption,
+  AutocompleteSearch,
+} from '../../../shared/forms/autocomplete';
 import { AlcoFormField } from '../../../shared/forms/form-field';
 import { AlcoInput } from '../../../shared/forms/input';
 import { AlcoTagSelect, TagOption } from '../../../shared/forms/tag-select';
@@ -26,6 +31,8 @@ import { AlcoErrorState } from '../../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../../shared/ui/loading/loading';
 import { AlcoPageHeader } from '../../../shared/ui/page-header/page-header';
 import { AlcoToastService } from '../../../shared/ui/toast/toast.service';
+import { AssetsApi } from '../../assets/data-access/assets-api';
+import { AssetAccountSection, AssetCategory } from '../../assets/data-access/assets-models';
 import { CurrencyOption } from '../../partners/data-access/partner-models';
 import { PartnersApi } from '../../partners/data-access/partners-api';
 import {
@@ -38,6 +45,12 @@ import { AccountingApi } from '../data-access/accounting-api';
 import { EntriesApi } from '../data-access/entries-api';
 import { TaxOption } from '../data-access/entry-models';
 import { taxOptionLabel } from '../../taxes/taxes-presentation';
+
+/** The types whose account gets an « Amortissement » section (note backend 0078). */
+const DEPRECIABLE: readonly DetailedType[] = ['asset_fixed', 'asset_non_current'];
+
+const accountOption = (ref: AssetAccountSection['account'] | null): AutocompleteOption | null =>
+  ref ? { id: ref.public_id, label: ref.code, detail: ref.name } : null;
 
 /** Business refusals that belong to one field (by their stable code). */
 const FIELD_OF_CODE: Readonly<Record<string, [string, string]>> = {
@@ -62,6 +75,7 @@ const FIELD_OF_CODE: Readonly<Record<string, [string, string]>> = {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlcoAutocomplete,
     AlcoButton,
     AlcoErrorState,
     AlcoFormField,
@@ -133,8 +147,35 @@ export class AccountFormPage {
   protected readonly invalidSubmit = signal(false);
   protected readonly ready = computed(() => this.isNew || this.account() !== null);
 
+  private readonly assets = inject(AssetsApi);
+  private readonly entries = inject(EntriesApi);
+  /** « Amortissement » as Odoo 20: the model that creates the asset, its two accounts. */
+  protected readonly showDepreciation = computed(() => {
+    const account = this.account();
+    return (
+      account !== null &&
+      DEPRECIABLE.includes(account.detailed_type) &&
+      this.session.can('assets.read')
+    );
+  });
+  protected readonly models = signal<readonly AssetCategory[]>([]);
+  protected readonly depreciation = new FormGroup({
+    model: new FormControl('', { nonNullable: true }),
+    accumulated_depreciation_account: new FormControl<AutocompleteOption | null>(null),
+    depreciation_expense_account: new FormControl<AutocompleteOption | null>(null),
+  });
+  /** Every account of the chart that takes entries, searched by code or name. */
+  protected readonly searchAccounts: AutocompleteSearch = (term) =>
+    this.entries
+      .postableAccounts(term)
+      .pipe(
+        map((found) =>
+          found.map((item) => ({ id: item.public_id, label: item.code, detail: item.name })),
+        ),
+      );
+
   constructor() {
-    inject(UnsavedChangesService).track(() => this.form.dirty);
+    inject(UnsavedChangesService).track(() => this.form.dirty || this.depreciation.dirty);
     inject(PartnersApi)
       .currencies()
       .pipe(catchError(() => of(null)))
@@ -149,7 +190,7 @@ export class AccountFormPage {
       )
       .subscribe((list) => this.journals.set(list));
     if (this.canSeeTaxes) {
-      inject(EntriesApi)
+      this.entries
         .taxes()
         .pipe(catchError(() => of([] as TaxOption[])))
         .subscribe((list) => this.taxes.set(list));
@@ -178,7 +219,7 @@ export class AccountFormPage {
     }
     this.invalidSubmit.set(false);
     const account = this.account();
-    if (account && !this.form.dirty) {
+    if (account && !this.form.dirty && !this.depreciation.dirty) {
       this.toast.info('Aucune modification à enregistrer.');
       await this.router.navigate(['..'], { relativeTo: this.route });
       return;
@@ -198,7 +239,18 @@ export class AccountFormPage {
       if (obsolete !== (saved.status === 'inactive')) {
         saved = await firstValueFrom(this.api.setAccountActive(saved.public_id, !obsolete));
       }
+      if (account && this.depreciation.dirty) {
+        const section = this.depreciation.getRawValue();
+        await firstValueFrom(
+          this.assets.saveAccountSection(account.public_id, {
+            model: section.model || null,
+            accumulated_depreciation_account: section.accumulated_depreciation_account?.id ?? null,
+            depreciation_expense_account: section.depreciation_expense_account?.id ?? null,
+          }),
+        );
+      }
       this.form.markAsPristine();
+      this.depreciation.markAsPristine();
       if (account) {
         this.toast.success('Modifications enregistrées.');
         await this.router.navigate(['..'], { relativeTo: this.route });
@@ -259,7 +311,36 @@ export class AccountFormPage {
       obsolete: account.status === 'inactive',
     });
     this.form.markAsPristine();
+    this.loadDepreciation(account);
     afterNextRender(() => this.focus('name'), { injector: this.injector });
+  }
+
+  /** The account's « Amortissement » section and the active models, for a fixed asset. */
+  private loadDepreciation(account: Account): void {
+    if (!DEPRECIABLE.includes(account.detailed_type) || !this.session.can('assets.read')) {
+      return;
+    }
+    if (!this.session.can('assets.manage_categories')) {
+      this.depreciation.disable();
+    }
+    this.assets
+      .categories('active')
+      .pipe(catchError(() => of(null)))
+      .subscribe((page) => this.models.set(page?.results ?? []));
+    this.assets
+      .accountSection(account.public_id)
+      .pipe(catchError(() => of(null)))
+      .subscribe((section) =>
+        this.depreciation.reset({
+          model: section?.model?.public_id ?? '',
+          accumulated_depreciation_account: accountOption(
+            section?.accumulated_depreciation_account ?? null,
+          ),
+          depreciation_expense_account: accountOption(
+            section?.depreciation_expense_account ?? null,
+          ),
+        }),
+      );
   }
 
   private showFailure(error: ApiError): void {

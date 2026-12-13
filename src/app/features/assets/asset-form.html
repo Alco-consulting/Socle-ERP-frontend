@@ -45,7 +45,19 @@
         <alco-form-field label="Nom" [required]="true" class="wide">
           <input alcoInput formControlName="name" maxlength="255" autocomplete="off" />
         </alco-form-field>
-        <alco-form-field label="Catégorie" [required]="true" hint="Donne les comptes et la durée.">
+        <alco-form-field
+          label="Compte d’immobilisation"
+          [required]="true"
+          hint="Ex. 244100 ; propose son modèle d’amortissement."
+        >
+          <alco-autocomplete
+            formControlName="asset_account"
+            [search]="searchAccounts"
+            placeholder="Choisir un compte"
+            emptyText="Aucun compte ne correspond."
+          />
+        </alco-form-field>
+        <alco-form-field label="Modèle d’amortissement" [required]="true">
           <select alcoSelect formControlName="category">
             <option value="" disabled>Choisir…</option>
             @for (category of categories(); track category.public_id) {
@@ -66,7 +78,11 @@
         >
           <input alcoInput type="date" formControlName="commissioning_date" />
         </alco-form-field>
-        <alco-form-field label="Valeur résiduelle" [optional]="true" hint="Vide : 0.">
+        <alco-form-field
+          label="Valeur résiduelle"
+          [optional]="true"
+          hint="Vide : la part non amortissable du modèle."
+        >
           <input
             alcoInput
             inputmode="decimal"
@@ -80,16 +96,16 @@
           [hint]="
             rate()
               ? 'Taux linéaire : ' + rate()
-              : 'Celle de la catégorie, sauf si ce bien en a une autre.'
+              : 'Celle du modèle, sauf si ce bien en a une autre.'
           "
         >
           <input alcoInput type="number" min="1" step="1" formControlName="duration_years" />
         </alco-form-field>
         @if (accounts(); as found) {
-          <alco-form-field label="Compte d’amortissement" hint="Celui de la catégorie.">
+          <alco-form-field label="Amortissement cumulé">
             <input alcoInput [value]="found.depreciation" readonly />
           </alco-form-field>
-          <alco-form-field label="Compte de dotation" hint="Celui de la catégorie.">
+          <alco-form-field label="Compte de charge">
             <input alcoInput [value]="found.expense" readonly />
           </alco-form-field>
         }

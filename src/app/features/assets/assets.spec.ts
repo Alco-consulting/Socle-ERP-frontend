@@ -10,6 +10,7 @@ import { AssetDetailPage } from './asset-detail';
 import { AssetFormPage } from './asset-form';
 import { AssetListPage } from './asset-list';
 import { boardOf, durationText } from './assets-presentation';
+import { AssetCategoryFormPage } from './category-form';
 import { AssetCategoryListPage } from './category-list';
 import { Asset, AssetCategory, DepreciationPlan } from './data-access/assets-models';
 import { DisposeDialogService } from './dispose-dialog';
@@ -46,6 +47,8 @@ const CATEGORY: AssetCategory = {
   disposal_proceeds_account: null,
   default_method: 'linear',
   default_duration_months: 48,
+  entry_period: 'year',
+  non_depreciable_rate: '0.00',
 };
 
 function asset(extra: Partial<Asset> = {}): Asset {
@@ -108,7 +111,8 @@ async function open(url: string, permissions = ALL) {
             { path: ':id', component: AssetDetailPage },
           ],
         },
-        { path: 'categories', component: AssetCategoryListPage },
+        { path: 'modeles', component: AssetCategoryListPage },
+        { path: 'modeles/:id', component: AssetCategoryFormPage },
       ]),
     ],
   });
@@ -167,15 +171,15 @@ describe('Immobilisations', () => {
     clearCookie('XSRF-TOKEN');
   });
 
-  it('the categories, and the usual ones on demand', async () => {
-    const { element, stable, button } = await open('/categories');
+  it('the depreciation models, and the usual ones on demand', async () => {
+    const { element, stable, button } = await open('/modeles');
     httpMock()
       .expectOne((req) => req.url === `${BASE}categories/`)
       .flush(page([]));
     await stable();
-    expect(element.textContent).toContain('Aucune catégorie pour l’instant.');
+    expect(element.textContent).toContain('Aucun modèle pour l’instant.');
 
-    button('Créer les catégories usuelles')!.click();
+    button('Créer les modèles usuels')!.click();
     await stable();
     httpMock()
       .expectOne({ method: 'POST', url: `${BASE}categories/defaults/` })
@@ -188,6 +192,72 @@ describe('Immobilisations', () => {
 
     expect(element.textContent).toContain('Matériel de transport');
     expect(element.textContent).toContain('4 ans');
+    expect(element.textContent).toContain('Par année');
+  });
+
+  it('a model as Odoo 20: by month, a share not depreciated, its assets (note backend 0078)', async () => {
+    const { element, stable } = await open('/modeles/c-1');
+    httpMock().expectOne(`${BASE}categories/c-1/`).flush(CATEGORY);
+    httpMock()
+      .match((req) => req.url === '/api/v1/accounting/journals/')
+      .forEach((req) => req.flush(page([])));
+    const assets = httpMock().expectOne((req) => req.url === BASE);
+    expect(assets.request.params.get('category')).toBe('c-1');
+    assets.flush({ ...page([asset()]), count: 3 });
+    await stable();
+    expect(element.textContent).toContain('Immobilisation(s)');
+    const field = (name: string) =>
+      element.querySelector<HTMLInputElement | HTMLSelectElement>(`[formcontrolname=${name}]`)!;
+    expect(field('duration').value).toBe('4');
+
+    field('period').value = 'month';
+    field('period').dispatchEvent(new Event('change'));
+    field('duration').value = '36';
+    field('duration').dispatchEvent(new Event('input'));
+    field('non_depreciable_rate').value = '10';
+    field('non_depreciable_rate').dispatchEvent(new Event('input'));
+    element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    await stable();
+
+    const request = httpMock().expectOne({ method: 'PATCH', url: `${BASE}categories/c-1/` });
+    expect(request.request.body).toMatchObject({
+      name: 'Matériel de transport',
+      default_duration_months: 36,
+      entry_period: 'month',
+      non_depreciable_rate: '10',
+    });
+    request.flush({ ...CATEGORY, entry_period: 'month', default_duration_months: 36 });
+    await stable();
+  });
+
+  it('« Basé sur Taux »: the rate made a duration in years', async () => {
+    const { element, stable } = await open('/modeles/c-1');
+    httpMock().expectOne(`${BASE}categories/c-1/`).flush(CATEGORY);
+    httpMock()
+      .match((req) => req.url === '/api/v1/accounting/journals/')
+      .forEach((req) => req.flush(page([])));
+    httpMock()
+      .expectOne((req) => req.url === BASE)
+      .flush(page([]));
+    await stable();
+    const field = (name: string) =>
+      element.querySelector<HTMLInputElement | HTMLSelectElement>(`[formcontrolname=${name}]`)!;
+
+    field('basis').value = 'rate';
+    field('basis').dispatchEvent(new Event('change'));
+    await stable();
+    field('rate').value = '20';
+    field('rate').dispatchEvent(new Event('input'));
+    element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    await stable();
+
+    const request = httpMock().expectOne({ method: 'PATCH', url: `${BASE}categories/c-1/` });
+    expect(request.request.body).toMatchObject({
+      default_duration_months: 60,
+      entry_period: 'year',
+    });
+    request.flush(CATEGORY);
+    await stable();
   });
 
   it('the register as Odoo 20: values, asset account, model, status', async () => {
@@ -226,7 +296,7 @@ describe('Immobilisations', () => {
     request.flush(page([]));
   });
 
-  it('a new asset: the category proposes its duration, the draft is created', async () => {
+  it('a new asset: its account proposes the model, the model its duration', async () => {
     const { element, stable } = await open('/actifs/nouvelle');
     httpMock()
       .expectOne((req) => req.url === `${BASE}categories/`)
@@ -238,26 +308,48 @@ describe('Immobilisations', () => {
 
     field('name').value = 'Camion';
     field('name').dispatchEvent(new Event('input'));
-    field('category').value = 'c-1';
-    field('category').dispatchEvent(new Event('change'));
+    const input = element.querySelector<HTMLInputElement>(
+      'alco-autocomplete[formControlName="asset_account"] input',
+    )!;
+    input.value = '245';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    httpMock()
+      .expectOne((req) => req.url === '/api/v1/accounting/accounts/')
+      .flush(page([{ public_id: 'a-1', code: '245100', name: 'Matériel de transport' }]));
+    await stable();
+    document.querySelector<HTMLElement>('[role="option"]')!.click();
+    await stable();
+    httpMock()
+      .expectOne(`${BASE}accounts/a-1/`)
+      .flush({
+        account: { public_id: 'a-1', code: '245100', name: 'Matériel de transport' },
+        model: { public_id: 'c-1', code: 'TRA', name: 'Matériel de transport' },
+        accumulated_depreciation_account: { public_id: 'a-2', code: '284500', name: '' },
+        depreciation_expense_account: { public_id: 'a-3', code: '681300', name: '' },
+      });
+    await stable();
+    expect(field('category').value).toBe('c-1');
     field('gross_value').value = '48 000 000';
     field('gross_value').dispatchEvent(new Event('input'));
     await stable();
     expect((field('duration_years') as HTMLInputElement).value).toBe('4');
     expect(element.textContent).toContain('Taux linéaire : 25 %');
-    expect(element.textContent).toContain('Compte d’amortissement');
+    expect(element.textContent).toContain('Amortissement cumulé');
+    expect(element.textContent).toContain('284500');
     field('commissioning_date').value = '2026-02-01';
     field('commissioning_date').dispatchEvent(new Event('input'));
     element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     await stable();
 
     const request = httpMock().expectOne({ method: 'POST', url: BASE });
+    expect(request.request.body).not.toHaveProperty('residual_value');
     expect(request.request.body).toMatchObject({
       category: 'c-1',
       name: 'Camion',
       currency: 'GNF',
       gross_value: '48000000',
-      residual_value: '0',
+      asset_account: 'a-1',
       commissioning_date: '2026-02-01',
       duration_months: 48,
       partner: null,
@@ -344,6 +436,8 @@ describe('Immobilisations', () => {
     await stable();
 
     button('Calcul des amortissements')!.click();
+    await stable();
+    httpMock().expectOne(`${BASE}categories/c-1/`).flush(CATEGORY);
     await stable();
     const request = httpMock().expectOne({ method: 'POST', url: `${BASE}simulate/` });
     expect(request.request.body).toMatchObject({ base: '1200.000000', start: '2026-12-01' });

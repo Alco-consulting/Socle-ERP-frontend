@@ -12,11 +12,12 @@ import { AlcoErrorState } from '../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../shared/ui/loading/loading';
 import { AlcoPageHeader } from '../../shared/ui/page-header/page-header';
 import { AlcoToastService } from '../../shared/ui/toast/toast.service';
+import { trimDecimalZeros } from '../../shared/utils/decimal';
 import { ASSET_ERRORS, durationText } from './assets-presentation';
 import { AssetsApi } from './data-access/assets-api';
 import { AssetCategory } from './data-access/assets-models';
 
-/** Comptabilité › Configuration › Immobilisations › Catégories, with the usual ones on demand. */
+/** Configuration › Modèles d'amortissement (note backend 0078), the usual ones on demand. */
 @Component({
   selector: 'alco-asset-category-list',
   imports: [
@@ -44,10 +45,10 @@ export class AssetCategoryListPage {
     this.api.categories().pipe(map((page) => page.results)),
   );
   protected readonly columns: readonly TableColumn[] = [
-    { key: 'code', label: 'Code', width: '7rem' },
     { key: 'name', label: 'Nom' },
-    { key: 'account', label: 'Compte', width: '9rem', hideBelow: 'tablet' },
     { key: 'duration', label: 'Durée', width: '9rem' },
+    { key: 'period', label: 'Écritures', width: '8rem', hideBelow: 'tablet' },
+    { key: 'share', label: 'Non amortissable', width: '9rem', numeric: true, hideBelow: 'tablet' },
   ];
   protected readonly rowId = (row: AssetCategory) => row.public_id;
   protected readonly loadError = computed(() => {
@@ -59,6 +60,14 @@ export class AssetCategoryListPage {
     return durationText(row.default_duration_months);
   }
 
+  protected periodOf(row: AssetCategory): string {
+    return row.entry_period === 'month' ? 'Par mois' : 'Par année';
+  }
+
+  protected shareOf(row: AssetCategory): string {
+    return `${trimDecimalZeros(row.non_depreciable_rate, 0).replace('.', ',')} %`;
+  }
+
   protected async createDefaults(): Promise<void> {
     this.creatingDefaults.set(true);
     try {
@@ -66,8 +75,8 @@ export class AssetCategoryListPage {
       const created = result.created.length;
       this.toast.success(
         created === 0
-          ? 'Les catégories usuelles existent déjà.'
-          : `${created} catégorie${created > 1 ? 's' : ''} créée${created > 1 ? 's' : ''}.`,
+          ? 'Les modèles usuels existent déjà.'
+          : `${created} modèle${created > 1 ? 's' : ''} créé${created > 1 ? 's' : ''}.`,
       );
       this.categories.reload();
     } catch (failure) {

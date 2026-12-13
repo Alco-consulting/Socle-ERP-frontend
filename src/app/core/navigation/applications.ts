@@ -264,7 +264,7 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
           ]),
           ...group('Taxes', [{ label: 'Taxes', path: 'taxes/liste' }]),
           ...group('Immobilisations', [
-            { label: 'Catégories', path: 'immobilisations/categories' },
+            { label: 'Modèles d’amortissement', path: 'immobilisations/modeles' },
           ]),
           ...group('Analytique', [
             { label: 'Plans analytiques', path: 'analytique/plans' },
@@ -301,7 +301,7 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
         feature: 'assets',
         nav: [
           { label: 'Immobilisations', path: 'actifs' },
-          { label: 'Catégories', path: 'categories' },
+          { label: 'Modèles d’amortissement', path: 'modeles' },
         ],
       },
       {

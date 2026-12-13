@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { ApiClient, Paginated } from '../../../core/http/api-client';
 import {
   Asset,
+  AssetAccountSection,
+  AssetAccountSectionWrite,
   AssetCategory,
   AssetQuery,
   AssetWrite,
@@ -44,7 +46,19 @@ export class AssetsApi {
     return this.api.patch<AssetCategory>(`${base}categories/${id(categoryId)}/`, changes);
   }
 
-  /** « Créer les catégories usuelles », with the company's own accounts. */
+  /** « Amortissement » of an account in the chart: its model and accounts (note backend 0078). */
+  accountSection(accountId: string): Observable<AssetAccountSection> {
+    return this.api.get<AssetAccountSection>(`${base}accounts/${id(accountId)}/`);
+  }
+
+  saveAccountSection(
+    accountId: string,
+    section: AssetAccountSectionWrite,
+  ): Observable<AssetAccountSection> {
+    return this.api.put<AssetAccountSection>(`${base}accounts/${id(accountId)}/`, section);
+  }
+
+  /** « Créer les modèles usuels », with the company's own accounts. */
   createDefaultCategories(): Observable<DefaultCategories> {
     return this.api.post<DefaultCategories>(`${base}categories/defaults/`);
   }
@@ -54,6 +68,7 @@ export class AssetsApi {
       params: {
         search: query.search || null,
         status: query.status ?? null,
+        category: query.category ?? null,
         source_entry: query.sourceEntry ?? null,
         page: query.page && query.page > 1 ? query.page : null,
         page_size: ASSET_PAGE_SIZE,

@@ -47,12 +47,12 @@ export function durationText(months: number): string {
 
 export const ASSET_ERRORS: ErrorCatalog = {
   assets_category_code_exists: {
-    title: 'Ce code de catégorie existe déjà.',
+    title: 'Ce code de modèle existe déjà.',
     message: 'Choisissez un autre code.',
   },
   assets_category_inactive: {
-    title: 'La catégorie est désactivée.',
-    message: 'Choisissez une catégorie active.',
+    title: 'Le modèle d’amortissement est désactivé.',
+    message: 'Choisissez un modèle actif.',
   },
   assets_value_invalid: {
     title: 'La valeur n’est pas valable.',
@@ -67,16 +67,17 @@ export const ASSET_ERRORS: ErrorCatalog = {
     message: 'Seule une immobilisation en brouillon se modifie.',
   },
   assets_account_missing: {
-    title: 'Un compte manque dans la catégorie.',
-    message: 'Renseignez les comptes de la catégorie, puis recommencez.',
+    title: 'Un compte d’amortissement manque.',
+    message:
+      'Renseignez la section « Amortissement » du compte d’immobilisation, puis recommencez.',
   },
   assets_journal_missing: {
-    title: 'La catégorie n’a pas de journal.',
-    message: 'Choisissez un journal pour la catégorie, puis recommencez.',
+    title: 'Le modèle n’a pas de journal.',
+    message: 'Choisissez un journal pour le modèle, puis recommencez.',
   },
   assets_category_template_not_found: {
-    title: 'Pas de catégories usuelles pour ce pays.',
-    message: 'Créez vos catégories une à une.',
+    title: 'Pas de modèles usuels pour ce pays.',
+    message: 'Créez vos modèles un à un.',
   },
   assets_depreciation_pending: {
     title: 'Des dotations restent à comptabiliser.',
@@ -84,22 +85,26 @@ export const ASSET_ERRORS: ErrorCatalog = {
   },
 };
 
-/** A row of « Tableau des amortissements »: a year, its entry once the asset is confirmed. */
+/** A row of « Tableau des amortissements »: a year or a month, its entry once confirmed. */
 export interface BoardRow {
   readonly date: string;
   readonly amount: string;
   readonly cumulative: string;
-  /** « Valeur amortissable » left after the year. */
+  /** « Valeur amortissable » left after the row. */
   readonly remaining: string;
   readonly entry: PlanYear['entry'];
 }
 
-/** A computed board (`simulate/`) by calendar year, as the board of a confirmed asset. */
-export function boardOf(lines: readonly ScheduleLine[], base: string): readonly BoardRow[] {
+/** A computed board (`simulate/`) by year, or by month, as the board of a confirmed asset. */
+export function boardOf(
+  lines: readonly ScheduleLine[],
+  base: string,
+  monthly = false,
+): readonly BoardRow[] {
   const years = new Map<string, ScheduleLine[]>();
   for (const line of lines) {
-    const year = line.period_start.slice(0, 4);
-    years.set(year, [...(years.get(year) ?? []), line]);
+    const key = line.period_end.slice(0, monthly ? 7 : 4);
+    years.set(key, [...(years.get(key) ?? []), line]);
   }
   return [...years.values()].map((months) => {
     const last = months[months.length - 1];

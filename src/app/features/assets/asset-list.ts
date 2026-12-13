@@ -47,8 +47,11 @@ import { Asset } from './data-access/assets-models';
 })
 export class AssetListPage {
   private readonly api = inject(AssetsApi);
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   /** `?facture=`: the assets of a supplier invoice's entry (its « Immobilisation(s) » button). */
-  protected readonly sourceEntry = inject(ActivatedRoute).snapshot.queryParamMap.get('facture');
+  protected readonly sourceEntry = this.query.get('facture');
+  /** `?modele=`: the assets of a depreciation model (its « Immobilisation(s) » button). */
+  protected readonly model = this.query.get('modele');
 
   protected readonly places = referencePlaces();
   protected readonly pageSize = ASSET_PAGE_SIZE;
@@ -58,6 +61,7 @@ export class AssetListPage {
     this.api.assets({
       search: this.search.value.trim(),
       sourceEntry: this.sourceEntry,
+      category: this.model,
       page: this.page(),
     }),
   );

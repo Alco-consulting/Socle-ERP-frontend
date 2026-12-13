@@ -188,4 +188,43 @@
       </div>
     </section>
   </form>
+
+  @if (showDepreciation()) {
+    <section class="sheet section" aria-labelledby="depreciation-title" [formGroup]="depreciation">
+      <h2 id="depreciation-title" class="alco-section-title">Amortissement</h2>
+      <div class="columns">
+        <div class="column">
+          <alco-form-field
+            label="Amortissement"
+            hint="Le modèle : une facture fournisseur sur ce compte crée l’immobilisation."
+          >
+            <select alcoSelect formControlName="model">
+              <option value="">Aucun</option>
+              @for (model of models(); track model.public_id) {
+                <option [value]="model.public_id">{{ model.name }}</option>
+              }
+            </select>
+          </alco-form-field>
+        </div>
+        <div class="column">
+          <alco-form-field label="Amortissement cumulé" hint="Ex. 284400.">
+            <alco-autocomplete
+              formControlName="accumulated_depreciation_account"
+              [search]="searchAccounts"
+              placeholder="Aucun compte"
+              emptyText="Aucun compte ne correspond."
+            />
+          </alco-form-field>
+          <alco-form-field label="Compte de charge de l’actif" hint="Ex. 681300.">
+            <alco-autocomplete
+              formControlName="depreciation_expense_account"
+              [search]="searchAccounts"
+              placeholder="Aucun compte"
+              emptyText="Aucun compte ne correspond."
+            />
+          </alco-form-field>
+        </div>
+      </div>
+    </section>
+  }
 }

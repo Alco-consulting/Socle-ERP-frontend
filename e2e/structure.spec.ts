@@ -96,9 +96,12 @@ test.describe('Comptabilité : un lien et cinq menus groupés', () => {
     await page.goto('/app/comptabilite/tableau-de-bord');
     const menu = await openMenu(page, 'Comptabilité');
     // Journaux et Plan comptable : Configuration ; Échéances : Analyse ; Contacts : son application.
+    // As Odoo 20 (note backend 0077): Transactions, Actif & passif, Clôture.
     await expect(menu.getByRole('menuitemradio')).toHaveText([
       'Écritures',
       'Pièces comptables',
+      'Immobilisations',
+      'Emprunts',
       'Lettrage',
       'Clôture',
     ]);
@@ -113,13 +116,16 @@ test.describe('Comptabilité : un lien et cinq menus groupés', () => {
     await page.goto('/app/comptabilite/tableau-de-bord');
     const menu = await openMenu(page, 'Analyse');
     for (const [title, items] of [
-      ['Rapports financiers', ['Bilan', 'Compte de résultat']],
-      ['Rapports comptables', ['Balance comptable', 'Grand livre']],
+      ['Rapports financiers', ['Bilan', 'Compte de résultat', 'Tableau des flux de trésorerie']],
+      [
+        'Rapports comptables',
+        ['Balance comptable', 'Grand livre', 'Livre-journal', 'Réévaluation des devises'],
+      ],
       [
         'Rapports de tiers',
         ['Échéances', 'Balance clients', 'Balance fournisseurs', 'Grand livre des partenaires'],
       ],
-      ['Analyses', ['Analytique', 'Immobilisations', 'Emprunts', 'Journal d’audit']],
+      ['Analyses', ['Analytique', 'Journal d’audit']],
     ] as const) {
       await expect(menu.getByRole('group', { name: title }).getByRole('menuitemradio')).toHaveText([
         ...items,
@@ -167,13 +173,13 @@ test.describe('Comptabilité : un lien et cinq menus groupés', () => {
 
   const DOMAINS = [
     {
-      menu: 'Analyse',
+      menu: 'Comptabilité',
       label: 'Immobilisations',
       url: /\/app\/comptabilite\/immobilisations\/actifs$/,
-      trail: 'Immobilisations\\s*Actifs',
+      trail: 'Immobilisations\\s*Immobilisations',
     },
     {
-      menu: 'Analyse',
+      menu: 'Comptabilité',
       label: 'Emprunts',
       url: /\/app\/comptabilite\/emprunts\/liste$/,
       trail: 'Emprunts\\s*Emprunts',
@@ -186,9 +192,9 @@ test.describe('Comptabilité : un lien et cinq menus groupés', () => {
     },
     {
       menu: 'Configuration',
-      label: 'Axes',
-      url: /\/app\/comptabilite\/analytique\/axes$/,
-      trail: 'Analytique\\s*Axes',
+      label: 'Plans analytiques',
+      url: /\/app\/comptabilite\/analytique\/plans$/,
+      trail: 'Analytique\\s*Plans analytiques',
     },
   ];
   for (const domain of DOMAINS) {

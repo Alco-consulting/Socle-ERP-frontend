@@ -128,7 +128,8 @@ test.describe('Accessibilité (axe-core, WCAG 2.1 A/AA)', () => {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(results.violations.map((violation) => violation.id)).toEqual([]);
-    // Arrows move through the groups; Enter opens the screen.
+    // Arrows move through the groups (Bilan, Compte de résultat, Flux); Enter opens the screen.
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitemradio', { name: 'Balance comptable' })).toBeFocused();

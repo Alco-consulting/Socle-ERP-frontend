@@ -193,7 +193,7 @@ test.describe('Scénario 3 — changement de société', () => {
 
   test('a screen closed in the new company: the home of the application', async ({ page }) => {
     await page.goto('/app/comptabilite/immobilisations/actifs');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Actifs');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Immobilisations');
     await switchTo(page, /FILIALE SÉNÉGAL/);
     await expect(page).toHaveURL(/\/app\/comptabilite\/tableau-de-bord$/);
   });

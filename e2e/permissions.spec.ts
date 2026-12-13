@@ -84,6 +84,8 @@ test.describe('Affichage selon les permissions (confort d’interface ; l’API 
     await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText([
       'Balance comptable',
       'Grand livre',
+      'Livre-journal',
+      'Réévaluation des devises',
       'Échéances',
     ]);
     await page.keyboard.press('Escape');

@@ -7,13 +7,13 @@ const assetForm = () => import('./asset-form').then((m) => m.AssetFormPage);
 const categoryForm = () => import('./category-form').then((m) => m.AssetCategoryFormPage);
 
 /**
- * Comptabilité › Immobilisations (note backend 0060): assets, categories, depreciation. Paths
+ * Comptabilité › Actif & passif › Immobilisations (notes backend 0060, 0077): assets, categories. Paths
  * start with the section's (`immobilisations/…`), whose guard checks `assets.read`.
  */
 export const ASSETS_ROUTES: Routes = [
   {
     path: 'immobilisations/actifs',
-    data: { breadcrumb: 'Actifs' },
+    data: { breadcrumb: 'Immobilisations' },
     children: [
       { path: '', loadComponent: () => import('./asset-list').then((m) => m.AssetListPage) },
       {
@@ -65,10 +65,5 @@ export const ASSETS_ROUTES: Routes = [
         loadComponent: categoryForm,
       },
     ],
-  },
-  {
-    path: 'immobilisations/amortissements',
-    data: { breadcrumb: 'Amortissements' },
-    loadComponent: () => import('./depreciation-page').then((m) => m.DepreciationPage),
   },
 ];

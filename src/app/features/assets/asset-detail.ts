@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
 import { toUserError } from '../../core/errors/user-error';
@@ -16,43 +17,44 @@ import { requestState } from '../../core/http/request-state';
 import { BreadcrumbService } from '../../core/navigation/route-trail';
 import { SessionStore } from '../../core/session/session.store';
 import { AlcoAmountPipe } from '../../shared/pipes/amount.pipe';
-import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
-import { AlcoBadge } from '../../shared/ui/badge/badge';
+import { subtractDecimals as subtract } from '../../shared/utils/decimal';
 import { AlcoButton } from '../../shared/ui/button/button';
-import { AlcoCard } from '../../shared/ui/card/card';
 import { AlcoConfirmService } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { AlcoErrorState } from '../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../shared/ui/loading/loading';
 import { AlcoPageHeader } from '../../shared/ui/page-header/page-header';
+import { AlcoSmartButton } from '../../shared/ui/smart-button/smart-button';
+import { AlcoTabPanel, AlcoTabs, TabItem } from '../../shared/ui/tabs/tabs';
 import { AlcoToastService } from '../../shared/ui/toast/toast.service';
+import { AlcoWorkflowSteps, WorkflowStep } from '../../shared/ui/workflow-steps/workflow-steps';
 import { ClosingReasonDialogService } from '../closing/reason-dialog';
 import { referencePlaces } from '../currencies/reference-places';
-import {
-  ASSET_ERRORS,
-  ASSET_STATUS,
-  LINE_STATUS,
-  durationText,
-  linearRate,
-} from './assets-presentation';
+import { ACCOUNTING } from '../invoicing/invoicing-presentation';
+import { ASSET_ERRORS, BoardRow, boardOf, durationText, linearRate } from './assets-presentation';
 import { AssetsApi } from './data-access/assets-api';
-import { DepreciationLine } from './data-access/assets-models';
 import { DisposeDialogService } from './dispose-dialog';
 
-/** One asset: what it is worth now, its depreciation month by month, and its next step. */
+const STEPS: readonly WorkflowStep[] = [
+  { id: 'draft', label: 'Brouillon' },
+  { id: 'running', label: 'En cours' },
+  { id: 'closed', label: 'Clôturé' },
+];
+
+/** One asset as Odoo 20 (note backend 0077): its values, its depreciation board, its invoice. */
 @Component({
   selector: 'alco-asset-detail',
   imports: [
     DatePipe,
     RouterLink,
     AlcoAmountPipe,
-    AlcoBadge,
     AlcoButton,
-    AlcoCard,
-    AlcoCell,
     AlcoErrorState,
     AlcoLoading,
     AlcoPageHeader,
-    AlcoTable,
+    AlcoSmartButton,
+    AlcoTabPanel,
+    AlcoTabs,
+    AlcoWorkflowSteps,
   ],
   templateUrl: './asset-detail.html',
   styleUrl: './asset-detail.scss',
@@ -66,25 +68,53 @@ export class AssetDetailPage {
   private readonly reasons = inject(ClosingReasonDialogService);
   private readonly disposals = inject(DisposeDialogService);
   private readonly breadcrumbs = inject(BreadcrumbService);
-  private readonly assetId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  private readonly assetId = this.route.snapshot.paramMap.get('id') ?? '';
 
+  protected readonly accounting = ACCOUNTING;
   protected readonly places = referencePlaces();
-  protected readonly status = ASSET_STATUS;
+  protected readonly steps = STEPS;
   protected readonly asset = requestState(() => this.api.asset(this.assetId));
   protected readonly plans = requestState(() => this.api.schedule(this.assetId));
-  /** The command running: `confirm`, `cancel` or `dispose`. */
+  /** The board of a draft, computed by « Calcul des amortissements » (nothing stored). */
+  protected readonly simulated = signal<readonly BoardRow[] | null>(null);
+  protected readonly tab = signal('asset');
+  /** The command running: `confirm`, `compute`, `cancel` or `dispose`. */
   protected readonly busy = signal<string | null>(null);
 
+  protected readonly tabs = computed<readonly TabItem[]>(() => [
+    { id: 'asset', label: 'Immobilisation' },
+    { id: 'board', label: 'Tableau des amortissements' },
+    ...(this.asset.value()?.source_line
+      ? [{ id: 'invoices', label: 'Factures fournisseurs' }]
+      : []),
+  ]);
+  protected readonly step = computed(() => {
+    const status = this.asset.value()?.status;
+    return status === 'draft' ? 'draft' : status === 'disposed' ? 'closed' : 'running';
+  });
   /** The accounting plan in force (its last version once closed by a disposal). */
-  protected readonly plan = computed(() => {
+  private readonly plan = computed(() => {
     const accounting = (this.plans.value() ?? []).filter((plan) => plan.kind === 'accounting');
     return accounting.find((plan) => plan.status === 'active') ?? accounting.at(-1) ?? null;
   });
-  protected readonly lines = computed<readonly DepreciationLine[]>(() =>
-    (this.plan()?.lines ?? []).filter((line) => line.status !== 'superseded'),
+  /** One row a year: each a depreciation entry, posted at its date (note backend 0077). */
+  protected readonly board = computed<readonly BoardRow[]>(() => {
+    const plan = this.plan();
+    if (plan) {
+      return (plan.years ?? []).map((year) => ({
+        date: year.date,
+        amount: year.amount,
+        cumulative: year.cumulative,
+        remaining: subtract(plan.depreciable_base ?? '0', year.cumulative),
+        entry: year.entry,
+      }));
+    }
+    return this.simulated() ?? [];
+  });
+  protected readonly postedCount = computed(
+    () => this.board().filter((row) => row.entry && row.entry.status !== 'draft').length,
   );
-  /** The referent's table (note backend 0074): one row a year. */
-  protected readonly years = computed(() => this.plan()?.years ?? []);
   protected readonly isDraft = computed(() => this.asset.value()?.status === 'draft');
   protected readonly canEdit = computed(() => this.isDraft() && this.session.can('assets.update'));
   protected readonly canConfirm = computed(
@@ -102,16 +132,13 @@ export class AssetDetailPage {
     return error ? toUserError(error, ASSET_ERRORS) : null;
   });
 
-  protected readonly columns: readonly TableColumn[] = [
-    { key: 'period', label: 'Mois' },
-    { key: 'amount', label: 'Dotation', width: '10rem', numeric: true },
-    { key: 'cumulative', label: 'Cumul', width: '10rem', numeric: true, hideBelow: 'tablet' },
-    { key: 'net', label: 'Valeur nette', width: '10rem', numeric: true },
-    { key: 'status', label: 'État', width: '10rem' },
-  ];
-  protected readonly lineId = (line: DepreciationLine) => line.public_id;
-
   constructor() {
+    // « Pièces comptabilisées » opens the board (`#tableau`).
+    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
+      if (fragment === 'tableau') {
+        this.tab.set('board');
+      }
+    });
     effect(() => {
       const asset = this.asset.value();
       if (asset) {
@@ -128,21 +155,52 @@ export class AssetDetailPage {
     return linearRate(months);
   }
 
-  protected lineStatus(line: DepreciationLine): string {
-    return LINE_STATUS[line.status];
+  protected depreciable(gross: string, residual: string): string {
+    return subtract(gross, residual);
+  }
+
+  /** « Calcul des amortissements » of a draft: the board shown, nothing stored. */
+  protected async compute(): Promise<void> {
+    const asset = this.asset.value();
+    if (!asset) {
+      return;
+    }
+    this.busy.set('compute');
+    try {
+      const lines = await firstValueFrom(
+        this.api.simulate({
+          currency: asset.currency,
+          base: subtract(asset.gross_value, asset.residual_value),
+          start: asset.commissioning_date ?? asset.acquisition_date,
+          method: asset.method,
+          duration_months: asset.duration_months,
+          prorata: asset.prorata,
+          residual_rule: asset.residual_rule,
+          rounding: 'half_up',
+        }),
+      );
+      this.simulated.set(boardOf(lines, subtract(asset.gross_value, asset.residual_value)));
+      this.tab.set('board');
+    } catch (failure) {
+      const error = toUserError(failure, ASSET_ERRORS);
+      this.toast.error(`${error.title} ${error.message}`);
+    } finally {
+      this.busy.set(null);
+    }
   }
 
   protected async confirm(): Promise<void> {
     const confirmed = await this.confirmService.confirm({
       title: 'Confirmer l’immobilisation ?',
       message:
-        'Elle reçoit son numéro et son tableau d’amortissement ; elle ne se modifie plus ensuite.',
+        'Ses écritures d’amortissement sont créées en brouillon ; chacune est comptabilisée à sa date.',
       confirmLabel: 'Confirmer',
     });
     if (confirmed) {
       await this.run('confirm', async () => {
         await firstValueFrom(this.api.confirm(this.assetId));
-        this.toast.success('Immobilisation confirmée : son tableau d’amortissement est prêt.');
+        this.toast.success('Immobilisation confirmée.');
+        this.tab.set('board');
       });
     }
   }

@@ -15,10 +15,34 @@
     (retry)="asset.reload()"
   />
 } @else if (asset.value(); as current) {
-  <alco-page-header [title]="current.name" [subtitle]="current.code || 'Brouillon'">
-    @let look = status[current.status];
-    <alco-badge alcoPageStatus [tone]="look.tone" [icon]="look.icon">{{ look.label }}</alco-badge>
+  <!-- As Odoo 20 (note backend 0077): the asset's buttons, its state, its linked objects. -->
+  <alco-page-header [title]="current.name" [subtitle]="current.code">
     <div alcoPageActions>
+      @if (canConfirm()) {
+        <button
+          alcoButton
+          type="button"
+          variant="primary"
+          [loading]="busy() === 'confirm'"
+          loadingLabel="Confirmation…"
+          [disabled]="busy() !== null"
+          (click)="confirm()"
+        >
+          Confirmer
+        </button>
+      }
+      @if (isDraft()) {
+        <button
+          alcoButton
+          type="button"
+          [loading]="busy() === 'compute'"
+          loadingLabel="Calcul…"
+          [disabled]="busy() !== null"
+          (click)="compute()"
+        >
+          Calcul des amortissements
+        </button>
+      }
       @if (canEdit()) {
         <a alcoButton variant="ghost" routerLink="modifier">Modifier</a>
         <button
@@ -27,21 +51,10 @@
           variant="ghost"
           [loading]="busy() === 'cancel'"
           loadingLabel="Annulation…"
+          [disabled]="busy() !== null"
           (click)="cancel()"
         >
           Annuler
-        </button>
-      }
-      @if (canConfirm()) {
-        <button
-          alcoButton
-          type="button"
-          variant="primary"
-          [loading]="busy() === 'confirm'"
-          loadingLabel="Confirmation…"
-          (click)="confirm()"
-        >
-          Confirmer
         </button>
       }
       @if (canDispose()) {
@@ -50,140 +63,205 @@
           type="button"
           [loading]="busy() === 'dispose'"
           loadingLabel="Cession…"
+          [disabled]="busy() !== null"
           (click)="dispose()"
         >
-          Céder / mettre au rebut
+          Vendre ou mettre au rebut
         </button>
       }
     </div>
   </alco-page-header>
 
-  <alco-card title="Valeurs" icon="percent">
-    <dl class="facts">
-      <div>
-        <dt>Catégorie</dt>
-        <dd>{{ current.category.code }}</dd>
-      </div>
-      <div>
-        <dt>Acquise le</dt>
-        <dd>{{ current.acquisition_date | date: 'dd/MM/yyyy' }}</dd>
-      </div>
-      <div>
-        <dt>Mise en service</dt>
-        <dd>
-          {{ current.commissioning_date ? (current.commissioning_date | date: 'dd/MM/yyyy') : '—' }}
-        </dd>
-      </div>
-      <div>
-        <dt>Durée</dt>
-        <dd>{{ duration(current.duration_months) }}, linéaire</dd>
-      </div>
-      <div>
-        <dt>Taux linéaire</dt>
-        <dd>{{ rate(current.duration_months) }}</dd>
-      </div>
-      <div>
-        <dt>Valeur d’acquisition</dt>
-        <dd class="amount">{{ current.gross_value | alcoAmount: places() }}</dd>
-      </div>
-      <div>
-        <dt>Valeur résiduelle</dt>
-        <dd class="amount">{{ current.residual_value | alcoAmount: places() }}</dd>
-      </div>
-      <div>
-        <dt>Amortissements cumulés</dt>
-        <dd class="amount">
-          {{ current.values?.accumulated_depreciation ?? '0' | alcoAmount: places() }}
-        </dd>
-      </div>
-      <div>
-        <dt>Valeur nette</dt>
-        <dd class="amount total">
-          {{ current.values?.net_book_value ?? current.gross_value | alcoAmount: places() }}
-        </dd>
-      </div>
-      @if (current.partner) {
-        <div>
-          <dt>Fournisseur</dt>
-          <dd>{{ current.partner.code }}</dd>
-        </div>
-      }
-      @if (current.disposal_date) {
-        <div>
-          <dt>Cédée le</dt>
-          <dd>{{ current.disposal_date | date: 'dd/MM/yyyy' }}</dd>
-        </div>
-      }
-    </dl>
-  </alco-card>
-
-  @if (years().length > 0) {
-    <alco-card title="Tableau d’amortissement" icon="calendar">
-      <table class="years">
-        <caption class="alco-sr-only">
-          Tableau d’amortissement par année
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Année</th>
-            <th scope="col" class="num">Base</th>
-            <th scope="col" class="num">Taux</th>
-            <th scope="col" class="num">Dotation</th>
-            <th scope="col" class="num">Cumul</th>
-            <th scope="col" class="num">Valeur nette</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (year of years(); track year.year) {
-            <tr>
-              <td>{{ year.year }}</td>
-              <td class="num">{{ plan()?.depreciable_base ?? '0' | alcoAmount: places() }}</td>
-              <td class="num">{{ rate(current.duration_months) }}</td>
-              <td class="num">{{ year.amount | alcoAmount: places() }}</td>
-              <td class="num">{{ year.cumulative | alcoAmount: places() }}</td>
-              <td class="num">{{ year.net_value | alcoAmount: places() }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </alco-card>
-  }
-
-  <alco-card
-    [title]="years().length > 0 ? 'Dotations par mois' : 'Tableau d’amortissement'"
-    icon="calendar"
-  >
-    @if (lines().length === 0) {
-      <p class="note">
-        @if (current.status === 'draft') {
-          « Confirmer » calcule le tableau d’amortissement.
-        } @else {
-          Aucune dotation.
-        }
-      </p>
+  <div class="state">
+    @if (current.status === 'cancelled') {
+      <p class="cancelled">Annulée</p>
     } @else {
-      <alco-table
-        caption="Tableau d’amortissement"
-        [columns]="columns"
-        [rows]="lines()"
-        [rowId]="lineId"
-      >
-        <ng-template alcoCell="period" let-line>{{
-          line.period_end | date: 'MM/yyyy'
-        }}</ng-template>
-        <ng-template alcoCell="amount" let-line>{{
-          line.amount | alcoAmount: places()
-        }}</ng-template>
-        <ng-template alcoCell="cumulative" let-line>
-          {{ line.cumulative | alcoAmount: places() }}
-        </ng-template>
-        <ng-template alcoCell="net" let-line>{{
-          line.net_value | alcoAmount: places()
-        }}</ng-template>
-        <ng-template alcoCell="status" let-line>{{ lineStatus(line) }}</ng-template>
-      </alco-table>
+      <alco-workflow-steps [steps]="steps" [current]="step()" label="État de l’immobilisation" />
     }
-  </alco-card>
+  </div>
+
+  <nav class="smart-buttons" aria-label="Objets liés à l’immobilisation">
+    @if (current.source_line; as line) {
+      <alco-smart-button
+        label="Facture"
+        icon="file"
+        [count]="1"
+        [link]="[accounting, 'ecritures', line.entry]"
+      />
+    }
+    <alco-smart-button
+      label="Pièces comptabilisées"
+      icon="accounting"
+      [count]="plans.value() ? postedCount() : null"
+      link="."
+      fragment="tableau"
+    />
+  </nav>
+
+  <alco-tabs class="module" [tabs]="tabs()" [(selected)]="tab" label="Contenu de l’immobilisation">
+    <ng-template alcoTabPanel="asset">
+      <div class="groups">
+        <section>
+          <h2 class="group-title">Valeurs de l’immobilisation</h2>
+          <dl class="facts">
+            <dt>Valeur de l’immobilisation</dt>
+            <dd class="amount">{{ current.gross_value | alcoAmount: places() }}</dd>
+            <dt>Date</dt>
+            <dd>{{ current.acquisition_date | date: 'dd/MM/yyyy' }}</dd>
+            <dt>Mise en service</dt>
+            <dd>
+              {{ current.commissioning_date ?? current.acquisition_date | date: 'dd/MM/yyyy' }}
+            </dd>
+            @if (current.partner) {
+              <dt>Fournisseur</dt>
+              <dd>{{ current.partner.code }}</dd>
+            }
+            @if (current.disposal_date) {
+              <dt>Cédée le</dt>
+              <dd>{{ current.disposal_date | date: 'dd/MM/yyyy' }}</dd>
+            }
+          </dl>
+        </section>
+        <section>
+          <h2 class="group-title">Valeurs actuelles</h2>
+          <dl class="facts">
+            <dt>Valeur non amortissable</dt>
+            <dd class="amount">{{ current.residual_value | alcoAmount: places() }}</dd>
+            <dt>Valeur comptable</dt>
+            <dd class="amount">
+              {{ current.values?.net_book_value ?? current.gross_value | alcoAmount: places() }}
+              <span class="muted"
+                >(dont
+                {{
+                  depreciable(
+                    current.values?.net_book_value ?? current.gross_value,
+                    current.residual_value
+                  ) | alcoAmount: places()
+                }}
+                amortissable)</span
+              >
+            </dd>
+            <dt>Amortissements cumulés</dt>
+            <dd class="amount">
+              {{ current.values?.accumulated_depreciation ?? '0' | alcoAmount: places() }}
+            </dd>
+          </dl>
+        </section>
+        <section>
+          <h2 class="group-title">Méthode d’amortissement</h2>
+          <dl class="facts">
+            <dt>Modèle d’amortissement</dt>
+            <dd>{{ current.category.name }}</dd>
+            <dt>Durée</dt>
+            <dd>
+              {{ duration(current.duration_months) }}, linéaire ({{
+                rate(current.duration_months)
+              }})
+            </dd>
+          </dl>
+        </section>
+        <section>
+          <h2 class="group-title">Comptabilité</h2>
+          <dl class="facts">
+            <dt>Compte d’immobilisation</dt>
+            <dd>
+              @if (current.asset_account; as account) {
+                {{ account.code }} {{ account.name }}
+              } @else {
+                —
+              }
+            </dd>
+          </dl>
+        </section>
+      </div>
+    </ng-template>
+
+    <ng-template alcoTabPanel="board">
+      @if (board().length === 0) {
+        <p class="note">
+          @if (isDraft()) {
+            « Calcul des amortissements » affiche le tableau ; « Confirmer » crée ses écritures.
+          } @else {
+            Aucune dotation.
+          }
+        </p>
+      } @else {
+        <div class="frame" id="tableau">
+          <table class="board">
+            <caption class="alco-sr-only">
+              Tableau des amortissements
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Date de dépréciation</th>
+                <th scope="col" class="hide-below-tablet">Référence</th>
+                <th scope="col" class="num">Amortissement</th>
+                <th scope="col" class="num hide-below-tablet">Amortissement cumulé</th>
+                <th scope="col" class="num">Valeur amortissable</th>
+                <th scope="col">Pièce comptable</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of board(); track row.date) {
+                <tr>
+                  <td>{{ row.date | date: 'dd/MM/yyyy' }}</td>
+                  <td class="hide-below-tablet">{{ current.name }} : Amortissement</td>
+                  <td class="num">{{ row.amount | alcoAmount: places() }}</td>
+                  <td class="num hide-below-tablet">
+                    {{ row.cumulative | alcoAmount: places() }}
+                  </td>
+                  <td class="num">{{ row.remaining | alcoAmount: places() }}</td>
+                  <td>
+                    @if (row.entry; as entry) {
+                      <a [routerLink]="[accounting, 'ecritures', entry.public_id]">{{
+                        entry.entry_number || 'Brouillon'
+                      }}</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </ng-template>
+
+    <ng-template alcoTabPanel="invoices">
+      @if (current.source_line; as line) {
+        <div class="frame">
+          <table class="board">
+            <caption class="alco-sr-only">
+              Factures fournisseurs
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Pièce comptable</th>
+                <th scope="col" class="hide-below-tablet">Compte</th>
+                <th scope="col" class="hide-below-tablet">Description</th>
+                <th scope="col" class="num">Débit</th>
+                <th scope="col" class="num">Crédit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{{ line.entry_date | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <a [routerLink]="[accounting, 'ecritures', line.entry]">{{
+                    line.entry_number
+                  }}</a>
+                </td>
+                <td class="hide-below-tablet">{{ line.account.code }} {{ line.account.name }}</td>
+                <td class="hide-below-tablet">{{ line.description }}</td>
+                <td class="num">{{ line.debit | alcoAmount: places() }}</td>
+                <td class="num">{{ line.credit | alcoAmount: places() }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      }
+    </ng-template>
+  </alco-tabs>
 } @else {
   <alco-loading [rows]="6" label="Chargement de l’immobilisation…" />
 }

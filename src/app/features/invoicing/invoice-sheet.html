@@ -96,6 +96,18 @@
     </div>
   </header>
 
+  @if (invoiceAssets.value()?.count; as count) {
+    <nav class="smart-buttons" aria-label="Objets liés au document">
+      <alco-smart-button
+        label="Immobilisation(s)"
+        icon="assets"
+        [count]="count"
+        [link]="assetsLink()"
+        [queryParams]="count > 1 ? { facture: invoice()?.entry?.public_id } : null"
+      />
+    </nav>
+  }
+
   @if (actionError(); as failure) {
     <alco-error-state
       [inline]="true"

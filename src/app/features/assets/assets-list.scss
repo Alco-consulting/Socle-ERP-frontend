@@ -13,8 +13,12 @@
   background: var(--color-surface);
 }
 
-.muted {
-  color: var(--color-text-muted);
+.cut {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search {

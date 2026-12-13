@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
 
 import { toUserError } from '../../core/errors/user-error';
@@ -22,7 +22,7 @@ import { ASSET_ERRORS, ASSET_STATUS } from './assets-presentation';
 import { ASSET_PAGE_SIZE, AssetsApi } from './data-access/assets-api';
 import { Asset } from './data-access/assets-models';
 
-/** Comptabilité › Immobilisations › Actifs: each asset, its gross value and net book value. */
+/** Comptabilité › Actif & passif › Immobilisations, as Odoo 20's list (note backend 0077). */
 @Component({
   selector: 'alco-asset-list',
   imports: [
@@ -47,21 +47,28 @@ import { Asset } from './data-access/assets-models';
 })
 export class AssetListPage {
   private readonly api = inject(AssetsApi);
+  /** `?facture=`: the assets of a supplier invoice's entry (its « Immobilisation(s) » button). */
+  protected readonly sourceEntry = inject(ActivatedRoute).snapshot.queryParamMap.get('facture');
 
   protected readonly places = referencePlaces();
   protected readonly pageSize = ASSET_PAGE_SIZE;
   protected readonly page = signal(1);
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly assets = requestState(() =>
-    this.api.assets({ search: this.search.value.trim(), page: this.page() }),
+    this.api.assets({
+      search: this.search.value.trim(),
+      sourceEntry: this.sourceEntry,
+      page: this.page(),
+    }),
   );
   protected readonly columns: readonly TableColumn[] = [
-    { key: 'name', label: 'Nom' },
-    { key: 'category', label: 'Catégorie', width: '8rem', hideBelow: 'tablet' },
-    { key: 'date', label: 'Acquise le', width: '8rem', hideBelow: 'tablet' },
-    { key: 'gross', label: 'Valeur brute', width: '10rem', numeric: true },
-    { key: 'net', label: 'Valeur nette', width: '10rem', numeric: true },
-    { key: 'status', label: 'État', width: '8rem' },
+    { key: 'name', label: 'Nom de l’immobilisation' },
+    { key: 'date', label: 'Date', width: '7rem', hideBelow: 'tablet' },
+    { key: 'gross', label: 'Valeur de l’immobilisation', width: '10rem', numeric: true },
+    { key: 'net', label: 'Valeur comptable', width: '10rem', numeric: true },
+    { key: 'account', label: 'Compte d’immobilisation', hideBelow: 'tablet' },
+    { key: 'category', label: 'Modèle d’amortissement', hideBelow: 'tablet' },
+    { key: 'status', label: 'Statut', width: '7rem' },
   ];
   protected readonly rowId = (row: Asset) => row.public_id;
   protected readonly loadError = computed(() => {

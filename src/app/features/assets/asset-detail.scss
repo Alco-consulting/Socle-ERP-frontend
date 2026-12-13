@@ -1,3 +1,6 @@
+@use 'breakpoints' as bp;
+
+// The asset as Odoo 20 (note backend 0077): buttons, state, linked objects, then its tabs.
 :host {
   display: flex;
   flex-direction: column;
@@ -5,19 +8,53 @@
   min-width: 0;
 }
 
+.state {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cancelled {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+.smart-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// « Immobilisation »: four groups of facts, two by two as Odoo.
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-5) var(--space-6);
+  padding: var(--space-4);
+}
+
+.group-title {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: var(--border-width) solid var(--color-border);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--space-3) var(--space-5);
+  grid-template-columns: minmax(10rem, max-content) 1fr;
+  gap: var(--space-2) var(--space-4);
   margin: 0;
 
   dt {
     color: var(--color-text-muted);
-    font-size: var(--font-size-caption);
   }
 
   dd {
-    margin: var(--space-1) 0 0;
+    margin: 0;
   }
 }
 
@@ -25,26 +62,32 @@
   font-variant-numeric: tabular-nums;
 }
 
-.total {
-  font-weight: var(--font-weight-semibold);
+.muted {
+  color: var(--color-text-muted);
 }
 
 .note {
   margin: 0;
+  padding: var(--space-4);
   color: var(--color-text-muted);
 }
 
-// The referent's table (note backend 0074): one row a year.
-.years {
+.frame {
+  overflow-x: auto;
+}
+
+// « Tableau des amortissements » and « Factures fournisseurs ».
+.board {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 
   th,
   td {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
     text-align: left;
     border-bottom: var(--border-width) solid var(--color-border);
+    white-space: nowrap;
   }
 
   thead th {
@@ -55,6 +98,11 @@
 
   .num {
     text-align: right;
-    white-space: nowrap;
+  }
+
+  @include bp.below-tablet {
+    .hide-below-tablet {
+      display: none;
+    }
   }
 }

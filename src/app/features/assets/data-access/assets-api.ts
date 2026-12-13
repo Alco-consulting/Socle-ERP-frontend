@@ -11,8 +11,8 @@ import {
   DefaultCategories,
   DepreciationPlan,
   DisposalWrite,
-  PostedDepreciation,
-  YearDepreciation,
+  ScheduleLine,
+  Simulation,
 } from './assets-models';
 
 export const ASSET_PAGE_SIZE = 50;
@@ -54,6 +54,7 @@ export class AssetsApi {
       params: {
         search: query.search || null,
         status: query.status ?? null,
+        source_entry: query.sourceEntry ?? null,
         page: query.page && query.page > 1 ? query.page : null,
         page_size: ASSET_PAGE_SIZE,
       },
@@ -90,15 +91,8 @@ export class AssetsApi {
     return this.api.get<readonly DepreciationPlan[]>(`${base}${id(assetId)}/schedule/`);
   }
 
-  /** How many depreciation lines remain to post up to a date (their count only). */
-  /** Each asset's depreciation of the year, by entry (note backend 0076). */
-  depreciationYear(year: number): Observable<readonly YearDepreciation[]> {
-    return this.api.get<readonly YearDepreciation[]>(`${base}depreciation-years/`, {
-      params: { year },
-    });
-  }
-
-  postDue(until: string): Observable<PostedDepreciation> {
-    return this.api.post<PostedDepreciation>(`${base}depreciation-lines/post-due/`, { until });
+  /** « Calcul des amortissements » of a draft: the board computed, nothing stored. */
+  simulate(simulation: Simulation): Observable<readonly ScheduleLine[]> {
+    return this.api.post<readonly ScheduleLine[]>(`${base}simulate/`, simulation);
   }
 }

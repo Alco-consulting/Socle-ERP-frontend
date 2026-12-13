@@ -336,7 +336,11 @@ describe('Immobilisations', () => {
     expect((field('duration_years') as HTMLInputElement).value).toBe('4');
     expect(element.textContent).toContain('Taux linéaire : 25 %');
     expect(element.textContent).toContain('Amortissement cumulé');
-    expect(element.textContent).toContain('284500');
+    // The section's accounts, shown read-only (in the inputs' values).
+    const shown = Array.from(element.querySelectorAll<HTMLInputElement>('input[readonly]')).map(
+      (input) => input.value,
+    );
+    expect(shown).toEqual(expect.arrayContaining(['284500', '681300']));
     field('commissioning_date').value = '2026-02-01';
     field('commissioning_date').dispatchEvent(new Event('input'));
     element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));

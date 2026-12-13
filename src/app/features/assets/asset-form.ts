@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, firstValueFrom, map, of } from 'rxjs';
+import { Observable, catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 
 import { UserError, toUserError } from '../../core/errors/user-error';
 import { UnsavedChangesService } from '../../core/navigation/unsaved-changes';
@@ -151,20 +151,18 @@ export class AssetFormPage {
       });
     }
     // An account chosen proposes its model, as Odoo (the asset may take another one).
-    this.form.controls.asset_account.valueChanges.pipe(takeUntilDestroyed()).subscribe((chosen) => {
-      this.section.set(null);
-      if (chosen) {
-        this.api
-          .accountSection(chosen.id)
-          .pipe(catchError(() => of(null)))
-          .subscribe((section) => {
-            this.section.set(section);
-            if (section?.model) {
-              this.form.controls.category.setValue(section.model.public_id);
-            }
-          });
-      }
-    });
+    this.form.controls.asset_account.valueChanges
+      .pipe(
+        tap(() => this.section.set(null)),
+        switchMap((chosen) => (chosen ? this.sectionOf(chosen.id) : of(null))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((section) => {
+        this.section.set(section);
+        if (section?.model) {
+          this.form.controls.category.setValue(section.model.public_id);
+        }
+      });
     // A model chosen proposes its duration (the asset may keep another one).
     this.form.controls.category.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       const chosen = this.categories().find((category) => category.public_id === id);
@@ -187,7 +185,8 @@ export class AssetFormPage {
       this.form.controls.gross_value.setErrors({ server: 'Saisissez un montant (ex. 150000).' });
     }
     const residualText = this.form.controls.residual_value.value.trim();
-    const residual = residualText ? normalizeDecimalInput(residualText) : '';
+    // Empty: the model's share for a new asset, 0 for a draft (what the form shows).
+    const residual = residualText ? normalizeDecimalInput(residualText) : this.isNew ? '' : '0';
     if (residual === null) {
       this.form.controls.residual_value.setErrors({ server: 'Saisissez un montant (ex. 0).' });
     }
@@ -229,8 +228,17 @@ export class AssetFormPage {
     };
   }
 
+  private sectionOf(accountId: string): Observable<AssetAccountSection | null> {
+    return this.api.accountSection(accountId).pipe(catchError(() => of(null)));
+  }
+
   private fill(asset: Asset): void {
     this.asset.set(asset);
+    if (asset.asset_account) {
+      this.sectionOf(asset.asset_account.public_id).subscribe((section) =>
+        this.section.set(section),
+      );
+    }
     this.form.reset(
       {
         name: asset.name,

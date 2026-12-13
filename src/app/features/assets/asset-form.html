@@ -81,7 +81,7 @@
         <alco-form-field
           label="Valeur résiduelle"
           [optional]="true"
-          hint="Vide : la part non amortissable du modèle."
+          [hint]="isNew ? 'Vide : la part non amortissable du modèle.' : 'Vide : 0.'"
         >
           <input
             alcoInput

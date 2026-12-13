@@ -159,11 +159,20 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
         icon: 'book',
         // Sans doublon : Journaux et Plan comptable sont dans Configuration, Contacts dans son
         // application (et Clients, Fournisseurs), Échéances dans Analyse › Rapports de tiers.
+        // As Odoo 20's Comptabilité menu (note backend 0077): Actif & passif.
         children: [
-          { label: 'Écritures', path: 'ecritures' },
-          { label: 'Pièces comptables', path: 'ecritures/pieces' },
-          { label: 'Lettrage', path: 'lettrage' },
-          { label: 'Clôture', path: 'cloture', permission: 'closing.read' },
+          ...group('Transactions', [
+            { label: 'Écritures', path: 'ecritures' },
+            { label: 'Pièces comptables', path: 'ecritures/pieces' },
+          ]),
+          ...group('Actif & passif', [
+            { label: 'Immobilisations', path: 'immobilisations/actifs' },
+            { label: 'Emprunts', path: 'emprunts/liste' },
+          ]),
+          ...group('Clôture', [
+            { label: 'Lettrage', path: 'lettrage' },
+            { label: 'Clôture', path: 'cloture', permission: 'closing.read' },
+          ]),
         ],
       },
       {
@@ -225,8 +234,6 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
               path: 'analytique/rapports',
               permission: 'reporting.read_analytics',
             },
-            { label: 'Immobilisations', path: 'immobilisations/actifs' },
-            { label: 'Emprunts', path: 'emprunts/liste' },
             { label: 'Journal d’audit', path: 'audit/journal' },
           ]),
         ],
@@ -293,9 +300,8 @@ export const APPLICATIONS: readonly AlcoApplication[] = [
         permission: 'assets.read',
         feature: 'assets',
         nav: [
-          { label: 'Actifs', path: 'actifs' },
+          { label: 'Immobilisations', path: 'actifs' },
           { label: 'Catégories', path: 'categories' },
-          { label: 'Amortissements', path: 'amortissements' },
         ],
       },
       {

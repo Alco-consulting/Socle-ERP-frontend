@@ -81,9 +81,13 @@ describe('Application catalogue', () => {
     expect(labels(nav.find((entry) => entry.label === 'Comptabilité')?.children ?? [])).toEqual([
       'Écritures',
       'Pièces comptables',
+      'Immobilisations',
+      'Emprunts',
       'Lettrage',
       'Clôture',
     ]);
+    // As Odoo 20 (note backend 0077): Transactions, Actif & passif, Clôture.
+    expect(groupsOf('Comptabilité')).toEqual(['Transactions', 'Actif & passif', 'Clôture']);
   });
 
   it('sans doublon : Journaux, Plan comptable et Échéances une seule fois, Contacts dans son application', () => {
@@ -111,7 +115,7 @@ describe('Application catalogue', () => {
     const lettering = accounting()
       .nav.flatMap((entry) => entry.children ?? [])
       .find((link) => link.label === 'Lettrage');
-    expect(lettering).toEqual({ label: 'Lettrage', path: 'lettrage' });
+    expect(lettering).toEqual({ label: 'Lettrage', path: 'lettrage', group: 'Clôture' });
     expect(menuLinks(accounting().nav).map((link) => link.label)).toContain('Lettrage');
   });
 

@@ -9,10 +9,9 @@ import { AlcoConfirmService } from '../../shared/ui/confirm-dialog/confirm-dialo
 import { AssetDetailPage } from './asset-detail';
 import { AssetFormPage } from './asset-form';
 import { AssetListPage } from './asset-list';
-import { durationText, lastMonthEnd, monthEnd } from './assets-presentation';
+import { boardOf, durationText } from './assets-presentation';
 import { AssetCategoryListPage } from './category-list';
 import { Asset, AssetCategory, DepreciationPlan } from './data-access/assets-models';
-import { DepreciationPage } from './depreciation-page';
 import { DisposeDialogService } from './dispose-dialog';
 
 const BASE = '/api/v1/assets/';
@@ -55,7 +54,8 @@ function asset(extra: Partial<Asset> = {}): Asset {
     code: '',
     name: 'Camion',
     reference: '',
-    category: { public_id: 'c-1', code: 'TRA' },
+    category: { public_id: 'c-1', code: 'TRA', name: 'Matériel de transport' },
+    asset_account: { public_id: 'a-1', code: '245100', name: 'Matériel de transport' },
     status: 'draft',
     acquisition_date: '2026-01-15',
     commissioning_date: null,
@@ -66,8 +66,11 @@ function asset(extra: Partial<Asset> = {}): Asset {
     values: null,
     method: 'linear',
     duration_months: 48,
+    prorata: 'daily',
+    residual_rule: 'last_period',
     partner: null,
     reason: '',
+    source_line: null,
     ...extra,
   };
 }
@@ -106,7 +109,6 @@ async function open(url: string, permissions = ALL) {
           ],
         },
         { path: 'categories', component: AssetCategoryListPage },
-        { path: 'amortissements', component: DepreciationPage },
       ]),
     ],
   });
@@ -130,12 +132,32 @@ async function open(url: string, permissions = ALL) {
 }
 
 describe('Immobilisations: words', () => {
-  it('durations in years and months, the usual month ends', () => {
+  it('durations in years and months', () => {
     expect(durationText(48)).toBe('4 ans');
     expect(durationText(18)).toBe('1 an et 6 mois');
     expect(durationText(6)).toBe('6 mois');
-    expect(monthEnd('2028-02')).toBe('2028-02-29');
-    expect(lastMonthEnd('2026-03-10')).toBe('2026-02-28');
+  });
+
+  it('a computed board by calendar year', () => {
+    const month = (start: string, end: string, amount: string, cumulative: string) => ({
+      period_start: start,
+      period_end: end,
+      amount,
+      cumulative,
+    });
+    expect(
+      boardOf(
+        [
+          month('2026-11-01', '2026-11-30', '100', '100'),
+          month('2026-12-01', '2026-12-31', '100', '200'),
+          month('2027-01-01', '2027-01-31', '100', '300'),
+        ],
+        '300',
+      ),
+    ).toEqual([
+      { date: '2026-12-31', amount: '200', cumulative: '200', remaining: '100', entry: null },
+      { date: '2027-01-31', amount: '100', cumulative: '300', remaining: '0', entry: null },
+    ]);
   });
 });
 
@@ -168,7 +190,7 @@ describe('Immobilisations', () => {
     expect(element.textContent).toContain('4 ans');
   });
 
-  it('the register: gross and net values, the state', async () => {
+  it('the register as Odoo 20: values, asset account, model, status', async () => {
     const { element, stable } = await open('/actifs');
     httpMock()
       .expectOne((req) => req.url === BASE)
@@ -191,9 +213,17 @@ describe('Immobilisations', () => {
     await stable();
 
     const text = element.textContent ?? '';
-    expect(text).toContain('TRA-000001');
+    expect(text).toContain('Camion');
     expect(text).toMatch(/45\s000\s000/);
-    expect(text).toContain('En service');
+    expect(text).toContain('245100 Matériel de transport');
+    expect(text).toContain('En cours');
+  });
+
+  it('the assets of a supplier invoice (`?facture=`)', async () => {
+    await open('/actifs?facture=e-9');
+    const request = httpMock().expectOne((req) => req.url === BASE);
+    expect(request.request.params.get('source_entry')).toBe('e-9');
+    request.flush(page([]));
   });
 
   it('a new asset: the category proposes its duration, the draft is created', async () => {
@@ -237,11 +267,26 @@ describe('Immobilisations', () => {
     expect(navigate).toHaveBeenCalled();
   });
 
-  it('the sheet: the referent’s table, one row a year (note backend 0074)', async () => {
+  it('the sheet: the board, one entry a year, and the invoice line (note backend 0077)', async () => {
     const { element, stable } = await open('/actifs/as-1');
     httpMock()
       .expectOne(`${BASE}as-1/`)
-      .flush(asset({ status: 'in_service', duration_months: 60 }));
+      .flush(
+        asset({
+          status: 'in_service',
+          duration_months: 60,
+          source_line: {
+            public_id: 'l-9',
+            entry: 'e-9',
+            entry_number: 'AC-2026-000004',
+            entry_date: '2026-01-15',
+            account: { public_id: 'a-1', code: '245100', name: 'Matériel de transport' },
+            description: 'Camion',
+            debit: '48000000.000000',
+            credit: '0.000000',
+          },
+        }),
+      );
     httpMock()
       .expectOne(`${BASE}as-1/schedule/`)
       .flush([
@@ -251,23 +296,65 @@ describe('Immobilisations', () => {
           years: [
             {
               year: 2026,
+              date: '2026-12-31',
+              entry: { public_id: 'e-1', entry_number: 'OD-2026-000012', status: 'validated' },
               amount: '1733333.000000',
               cumulative: '1733333.000000',
               net_value: '38266667.000000',
+            },
+            {
+              year: 2027,
+              date: '2027-12-31',
+              entry: { public_id: 'e-2', entry_number: '', status: 'draft' },
+              amount: '8000000.000000',
+              cumulative: '9733333.000000',
+              net_value: '30266667.000000',
             },
           ],
         },
       ]);
     await stable();
+    expect(element.textContent).toContain('Valeur non amortissable');
 
-    const row = element.querySelector('table.years tbody tr')!;
-    const cells = Array.from(row.querySelectorAll('td')).map((cell) =>
-      (cell.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    const tabs = Array.from(element.querySelectorAll<HTMLElement>('[role=tab]'));
+    tabs.find((tab) => tab.textContent?.includes('Tableau des amortissements'))!.click();
+    await stable();
+    const rows = Array.from(element.querySelectorAll('table.board tbody tr')).map((row) =>
+      Array.from(row.querySelectorAll('td')).map((cell) =>
+        (cell.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      ),
     );
-    expect(cells[0]).toBe('2026');
-    expect(cells[2]).toBe('20 %');
-    expect(cells[3]).toMatch(/1\s733\s333/);
-    expect(element.textContent).toContain('Taux linéaire');
+    expect(rows[0][0]).toBe('31/12/2026');
+    expect(rows[0][2]).toMatch(/1\s733\s333/);
+    expect(rows[0][4]).toMatch(/38\s266\s667/);
+    expect(rows[0][5]).toBe('OD-2026-000012');
+    expect(rows[1][5]).toBe('Brouillon');
+
+    tabs.find((tab) => tab.textContent?.includes('Factures fournisseurs'))!.click();
+    await stable();
+    expect(element.textContent).toContain('AC-2026-000004');
+  });
+
+  it('« Calcul des amortissements » of a draft: the board computed, nothing stored', async () => {
+    const { element, stable, button } = await open('/actifs/as-1');
+    httpMock()
+      .expectOne(`${BASE}as-1/`)
+      .flush(asset({ commissioning_date: '2026-12-01', gross_value: '1200.000000' }));
+    httpMock().expectOne(`${BASE}as-1/schedule/`).flush([]);
+    await stable();
+
+    button('Calcul des amortissements')!.click();
+    await stable();
+    const request = httpMock().expectOne({ method: 'POST', url: `${BASE}simulate/` });
+    expect(request.request.body).toMatchObject({ base: '1200.000000', start: '2026-12-01' });
+    request.flush([
+      { period_start: '2026-12-01', period_end: '2026-12-31', amount: '25', cumulative: '25' },
+      { period_start: '2027-01-01', period_end: '2027-01-31', amount: '25', cumulative: '50' },
+    ]);
+    await stable();
+
+    const dates = Array.from(element.querySelectorAll('table.board tbody tr td:first-child'));
+    expect(dates.map((cell) => cell.textContent?.trim())).toEqual(['31/12/2026', '31/01/2027']);
   });
 
   it('« Confirmer » a draft, after asking', async () => {
@@ -292,7 +379,7 @@ describe('Immobilisations', () => {
     await stable();
 
     expect(button('Confirmer')).toBeUndefined();
-    expect(button('Céder / mettre au rebut')).toBeDefined();
+    expect(button('Vendre ou mettre au rebut')).toBeDefined();
   });
 
   it('a sale: one call, the server depreciates up to the date and posts', async () => {
@@ -313,7 +400,7 @@ describe('Immobilisations', () => {
     };
     vi.spyOn(TestBed.inject(DisposeDialogService), 'ask').mockResolvedValue(disposal);
 
-    button('Céder / mettre au rebut')!.click();
+    button('Vendre ou mettre au rebut')!.click();
     await stable();
     const request = httpMock().expectOne({ method: 'POST', url: `${BASE}as-1/dispose/` });
     expect(request.request.body).toEqual(disposal);
@@ -324,49 +411,5 @@ describe('Immobilisations', () => {
       .flush(asset({ status: 'disposed' }));
     httpMock().expectOne(`${BASE}as-1/schedule/`).flush([]);
     await stable();
-  });
-
-  it('the year’s drafts validated at once, the assets refused named (note backend 0076)', async () => {
-    const { element, stable, button } = await open('/amortissements');
-    const year = new Date().getFullYear();
-    const row = {
-      asset: { public_id: 'as-1', code: 'TRA-000001', name: 'Camion' },
-      entry: 'e-1',
-      entry_number: '',
-      on: `${year}-12-31`,
-      amount: '4666667.000000',
-      status: 'draft',
-    };
-    httpMock()
-      .expectOne((req) => req.url === `${BASE}depreciation-years/`)
-      .flush([row]);
-    await stable();
-    expect(element.textContent).toContain('Camion · TRA-000001');
-    expect(element.textContent).toContain('Brouillon');
-
-    button(`Valider les dotations de ${year}`)!.click();
-    await stable();
-    const post = httpMock().expectOne({
-      method: 'POST',
-      url: `${BASE}depreciation-lines/post-due/`,
-    });
-    expect(post.request.body).toEqual({ until: `${year}-12-31` });
-    post.flush({
-      posted: 4,
-      failures: [
-        {
-          asset: { public_id: 'as-2', code: 'MOB-000001', name: 'Bureau' },
-          code: 'assets_account_missing',
-        },
-      ],
-    });
-    await stable();
-    httpMock()
-      .expectOne((req) => req.url === `${BASE}depreciation-years/`)
-      .flush([{ ...row, status: 'validated' }]);
-    await stable();
-
-    expect(element.textContent).toContain('Bureau · MOB-000001');
-    expect(element.textContent).toContain('Un compte manque dans la catégorie.');
   });
 });

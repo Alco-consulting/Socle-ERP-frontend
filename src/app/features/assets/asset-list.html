@@ -1,8 +1,5 @@
 <!-- Les biens naissent des factures fournisseurs (note backend 0075) : pas de bouton « Nouvelle ». -->
-<alco-page-header
-  title="Immobilisations"
-  subtitle="Les biens de la société et leur valeur nette."
-/>
+<alco-page-header title="Immobilisations" />
 
 <alco-form-field label="Rechercher" class="search">
   <input alcoInput type="search" [formControl]="search" autocomplete="off" />
@@ -32,7 +29,7 @@
             ? 'Aucune immobilisation ne correspond.'
             : 'Aucune immobilisation pour l’instant.'
         "
-        message="Créez un bien, puis « Confirmer » : son tableau d’amortissement est calculé aussitôt."
+        message="Une facture fournisseur sur un compte d’immobilisation crée le bien."
       />
     </div>
   } @else {
@@ -44,13 +41,17 @@
     >
       <ng-template alcoCell="name" let-row>
         <a [routerLink]="row.public_id">{{ row.name }}</a>
-        @if (row.code) {
-          <span class="muted"> · {{ row.code }}</span>
+      </ng-template>
+      <ng-template alcoCell="account" let-row>
+        @if (row.asset_account; as account) {
+          <span class="cut" [title]="account.code + ' ' + account.name"
+            >{{ account.code }} {{ account.name }}</span
+          >
         }
       </ng-template>
-      <ng-template alcoCell="category" let-row>{{ row.category.code }}</ng-template>
+      <ng-template alcoCell="category" let-row>{{ row.category.name }}</ng-template>
       <ng-template alcoCell="date" let-row>{{
-        row.acquisition_date | date: 'dd/MM/yyyy'
+        row.commissioning_date ?? row.acquisition_date | date: 'dd/MM/yyyy'
       }}</ng-template>
       <ng-template alcoCell="gross" let-row>{{
         row.gross_value | alcoAmount: places()

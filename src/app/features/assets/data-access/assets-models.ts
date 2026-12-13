@@ -4,6 +4,11 @@ export interface CodeRef {
   readonly code: string;
 }
 
+/** A reference with its name (an account, a category). */
+export interface NamedRef extends CodeRef {
+  readonly name: string;
+}
+
 export type RecordStatus = 'active' | 'inactive';
 export type AssetStatus = 'draft' | 'acquired' | 'in_service' | 'disposed' | 'cancelled';
 export type DepreciationMethod = 'linear' | 'declining';
@@ -64,7 +69,9 @@ export interface Asset {
   readonly code: string;
   readonly name: string;
   readonly reference: string;
-  readonly category: CodeRef;
+  readonly category: NamedRef;
+  /** The category's asset account (« Compte d'immobilisation »). */
+  readonly asset_account: NamedRef | null;
   readonly status: AssetStatus;
   readonly acquisition_date: string;
   readonly commissioning_date: string | null;
@@ -75,8 +82,24 @@ export interface Asset {
   readonly values: AssetValues | null;
   readonly method: DepreciationMethod;
   readonly duration_months: number;
+  readonly prorata: 'none' | 'daily';
+  readonly residual_rule: 'last_period' | 'exact';
   readonly partner: CodeRef | null;
   readonly reason: string;
+  /** The supplier invoice line it was created from (note backend 0077). */
+  readonly source_line: SourceLine | null;
+}
+
+/** « Factures fournisseurs » of the asset: the invoice line it comes from. */
+export interface SourceLine {
+  readonly public_id: string;
+  readonly entry: string;
+  readonly entry_number: string;
+  readonly entry_date: string;
+  readonly account: NamedRef;
+  readonly description: string;
+  readonly debit: string;
+  readonly credit: string;
 }
 
 export interface AssetWrite {
@@ -97,6 +120,8 @@ export interface AssetWrite {
 export interface AssetQuery {
   readonly search?: string;
   readonly status?: AssetStatus | null;
+  /** The supplier invoice's entry: its assets (note backend 0077). */
+  readonly sourceEntry?: string | null;
   readonly page?: number;
 }
 
@@ -126,8 +151,15 @@ export interface DepreciationPlan {
   readonly years?: readonly PlanYear[];
 }
 
+/** A year of the board, with its depreciation entry (posted at its date, note backend 0077). */
 export interface PlanYear {
   readonly year: number;
+  readonly date: string;
+  readonly entry: {
+    readonly public_id: string;
+    readonly entry_number: string;
+    readonly status: string;
+  } | null;
   readonly amount: string;
   readonly cumulative: string;
   readonly net_value: string;
@@ -142,21 +174,22 @@ export interface DisposalWrite {
   readonly proceeds_account?: string;
 }
 
-/** An asset's depreciation of a year (note backend 0076): its entry, or none yet. */
-export interface YearDepreciation {
-  readonly asset: { readonly public_id: string; readonly code: string; readonly name: string };
-  readonly entry: string | null;
-  readonly entry_number: string;
-  readonly on: string;
-  readonly amount: string;
-  readonly status: 'planned' | 'draft' | 'validated';
+/** What « Calcul des amortissements » sends for a draft (`assets/simulate/`). */
+export interface Simulation {
+  readonly currency: string;
+  readonly base: string;
+  readonly start: string;
+  readonly method: DepreciationMethod;
+  readonly duration_months: number;
+  readonly prorata: 'none' | 'daily';
+  readonly residual_rule: 'last_period' | 'exact';
+  readonly rounding: 'half_up';
 }
 
-/** « Comptabiliser les dotations jusqu'au… »: how many posted, the assets refused. */
-export interface PostedDepreciation {
-  readonly posted: number;
-  readonly failures: readonly {
-    readonly asset: { readonly public_id: string; readonly code: string; readonly name: string };
-    readonly code: string;
-  }[];
+/** A month of a computed board. */
+export interface ScheduleLine {
+  readonly period_start: string;
+  readonly period_end: string;
+  readonly amount: string;
+  readonly cumulative: string;
 }

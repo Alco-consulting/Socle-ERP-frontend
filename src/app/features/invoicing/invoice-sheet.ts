@@ -39,6 +39,7 @@ import { AlcoDropdown, DropdownItem } from '../../shared/ui/dropdown/dropdown';
 import { AlcoErrorState } from '../../shared/ui/error-state/error-state';
 import { AlcoIcon } from '../../shared/ui/icon/icon';
 import { AlcoLoading } from '../../shared/ui/loading/loading';
+import { AlcoSmartButton } from '../../shared/ui/smart-button/smart-button';
 import { AlcoTabPanel, AlcoTabs, TabItem } from '../../shared/ui/tabs/tabs';
 import { AlcoToastService } from '../../shared/ui/toast/toast.service';
 import { AlcoWorkflowSteps, WorkflowStep } from '../../shared/ui/workflow-steps/workflow-steps';
@@ -49,6 +50,7 @@ import { Journal } from '../accounting/data-access/accounting-models';
 import { EntriesApi } from '../accounting/data-access/entries-api';
 import { EntryLineRow, EntryLinesApi } from '../accounting/data-access/entry-lines-api';
 import { distributionText } from '../analytics/analytics-presentation';
+import { AssetsApi } from '../assets/data-access/assets-api';
 import { DistributionShare } from '../analytics/data-access/analytics-models';
 import { DistributionDialogService } from '../analytics/distribution-dialog';
 import { PartnersApi } from '../partners/data-access/partners-api';
@@ -145,6 +147,7 @@ const STALE = new Set(['invoicing_invoice_not_draft', 'invoicing_invoice_not_pos
     AlcoLoading,
     AlcoObjectHistory,
     AlcoTabPanel,
+    AlcoSmartButton,
     AlcoTabs,
     AlcoTable,
     AlcoWorkflowSteps,
@@ -167,6 +170,7 @@ export class InvoiceSheetPage {
   private readonly catalog = inject(ProductCatalogService);
   private readonly breadcrumbs = inject(BreadcrumbService);
   private readonly session = inject(SessionStore);
+  private readonly assetsApi = inject(AssetsApi);
   private readonly partnersApi = inject(PartnersApi);
   private readonly locale = inject(LOCALE_ID);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -444,6 +448,16 @@ export class InvoiceSheetPage {
     () => this.lineApi.lines({ entry: untracked(this.invoice)?.entry?.public_id, state: 'all' }),
     { immediate: false },
   );
+  /** The assets the supplier invoice created (note backend 0077): « Immobilisation(s) ». */
+  protected readonly invoiceAssets = requestState(
+    () => this.assetsApi.assets({ sourceEntry: untracked(this.invoice)?.entry?.public_id }),
+    { immediate: false },
+  );
+  protected readonly assetsLink = computed(() => {
+    const found = this.invoiceAssets.value();
+    const assets = `${ACCOUNTING}/immobilisations/actifs`;
+    return found?.count === 1 ? [assets, found.results[0].public_id] : [assets];
+  });
   protected readonly entryColumns: readonly TableColumn[] = [
     { key: 'account', label: 'Compte' },
     { key: 'partner', label: 'Partenaire', hideBelow: 'tablet' },
@@ -498,6 +512,12 @@ export class InvoiceSheetPage {
       const title = this.title();
       if (title) {
         untracked(() => this.breadcrumbs.nameCurrent(title));
+      }
+    });
+    effect(() => {
+      const entry = this.invoice()?.entry;
+      if (entry && this.kind() === 'supplier_invoice' && this.session.can('assets.read')) {
+        untracked(() => this.invoiceAssets.reload());
       }
     });
     effect(() => {

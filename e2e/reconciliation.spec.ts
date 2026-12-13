@@ -362,6 +362,8 @@ test.describe('Rapprochement — tailles d’écran et accessibilité', () => {
   test('17. clavier seul et axe sans violation : liste, ligne, propositions, dialogue', async ({
     page,
   }) => {
+    // No fade-in: axe would measure the contrast of a dialog still appearing.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${BANK}&vue=rapprochees`);
     await expect(rows(page)).toHaveCount(1);
     await page.waitForLoadState('networkidle');

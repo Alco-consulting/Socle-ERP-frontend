@@ -59,13 +59,13 @@ test.describe('Parcours App Launcher → Comptabilité → Écritures → Formul
     await expect(page).toHaveURL(/\/app\/comptabilite\/tresorerie\/transactions$/);
   });
 
-  test('a secondary screen of the menu opens and says it is not built yet', async ({ page }) => {
+  test('a secondary screen of the menu opens: Immobilisations, built', async ({ page }) => {
     await page.goto('/app/comptabilite/tableau-de-bord');
     await page.getByRole('button', { name: 'Comptabilité', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Immobilisations' }).click();
     await expect(page).toHaveURL(/\/app\/comptabilite\/immobilisations\/actifs$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Immobilisations');
-    await expect(page.getByText('Écran prévu, pas encore construit.')).toBeVisible();
+    await expect(page.getByText('Écran prévu, pas encore construit.')).toHaveCount(0);
   });
 
   test('the skip link moves the focus to the content', async ({ page }) => {

@@ -89,12 +89,13 @@
         [link]="[accounting, 'ecritures', line.entry]"
       />
     }
+    <!-- Opens the board (the link stays on the sheet). -->
     <alco-smart-button
       label="Pièces comptabilisées"
       icon="accounting"
       [count]="plans.value() ? postedCount() : null"
       link="."
-      fragment="tableau"
+      (click)="tab.set('board')"
     />
   </nav>
 
@@ -186,7 +187,7 @@
           }
         </p>
       } @else {
-        <div class="frame" id="tableau">
+        <div class="frame">
           <table class="board">
             <caption class="alco-sr-only">
               Tableau des amortissements

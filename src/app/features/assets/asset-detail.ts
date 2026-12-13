@@ -9,7 +9,6 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
 import { toUserError } from '../../core/errors/user-error';
@@ -68,8 +67,7 @@ export class AssetDetailPage {
   private readonly reasons = inject(ClosingReasonDialogService);
   private readonly disposals = inject(DisposeDialogService);
   private readonly breadcrumbs = inject(BreadcrumbService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly assetId = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly assetId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   protected readonly accounting = ACCOUNTING;
   protected readonly places = referencePlaces();
@@ -112,8 +110,11 @@ export class AssetDetailPage {
     }
     return this.simulated() ?? [];
   });
+  /** « Pièces comptabilisées »: the board's entries posted (validated, then locked). */
   protected readonly postedCount = computed(
-    () => this.board().filter((row) => row.entry && row.entry.status !== 'draft').length,
+    () =>
+      this.board().filter((row) => ['validated', 'locked'].includes(row.entry?.status ?? ''))
+        .length,
   );
   protected readonly isDraft = computed(() => this.asset.value()?.status === 'draft');
   protected readonly canEdit = computed(() => this.isDraft() && this.session.can('assets.update'));
@@ -133,12 +134,6 @@ export class AssetDetailPage {
   });
 
   constructor() {
-    // « Pièces comptabilisées » opens the board (`#tableau`).
-    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
-      if (fragment === 'tableau') {
-        this.tab.set('board');
-      }
-    });
     effect(() => {
       const asset = this.asset.value();
       if (asset) {

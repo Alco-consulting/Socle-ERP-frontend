@@ -96,7 +96,7 @@
     </div>
   </header>
 
-  @if (invoiceAssets.value()?.count; as count) {
+  @if (invoice()?.entry && invoiceAssets.value()?.count; as count) {
     <nav class="smart-buttons" aria-label="Objets liés au document">
       <alco-smart-button
         label="Immobilisation(s)"

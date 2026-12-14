@@ -22,8 +22,6 @@ export default defineConfig({
     channel: process.env['PLAYWRIGHT_CHANNEL'] || undefined,
     locale: 'fr-FR',
     trace: 'retain-on-failure',
-    // No fade-in: axe measured the contrast of a dialog still appearing (random failures).
-    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     {

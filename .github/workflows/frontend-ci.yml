@@ -24,11 +24,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [build, build-no-parallel-ts, test, build-at-f92f207]
+        variant: [build-trace, build-stdin-null, build-no-progress, test-stdin-null]
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.variant == 'build-at-f92f207' && 'f92f2070c705808562eb49fd92ec5f0b3bce429f' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -51,11 +49,31 @@ jobs:
             const handles = process._getActiveHandles().map(describe);
             console.error(`[handles pid ${process.pid} thread ${threadId} +${Math.round((Date.now() - started) / 1000)}s] ${process.getActiveResourcesInfo().join(',')} :: ${handles.join(' | ')}`);
           }, 15000).unref();
+          // Who keeps esbuild's service referenced: its idle -> busy transitions, with their stack.
+          const cp = require('node:child_process');
+          const spawn = cp.spawn;
+          cp.spawn = function (...args) {
+            const child = spawn.apply(this, args);
+            if (String(args[0]).includes('esbuild')) {
+              const ref = child.ref.bind(child);
+              const unref = child.unref.bind(child);
+              child.ref = () => {
+                console.error(`[esbuild ref +${Date.now() - started}ms] ${new Error().stack.split('\n').slice(2, 12).map((l) => l.trim()).join(' <- ')}`);
+                return ref();
+              };
+              child.unref = () => {
+                console.error(`[esbuild unref +${Date.now() - started}ms]`);
+                return unref();
+              };
+            }
+            return child;
+          };
           EOF
           export NODE_OPTIONS="--require $RUNNER_TEMP/handles.cjs"
           ng=./node_modules/.bin/ng
           case "${{ matrix.variant }}" in
-            build | build-at-f92f207) timeout 150 $ng build ;;
-            build-no-parallel-ts) NG_BUILD_PARALLEL_TS=0 timeout 150 $ng build ;;
-            test) timeout 150 $ng test --watch=false ;;
+            build-trace) timeout 150 $ng build ;;
+            build-stdin-null) timeout 150 $ng build < /dev/null ;;
+            build-no-progress) timeout 150 $ng build --progress=false ;;
+            test-stdin-null) timeout 150 $ng test --watch=false < /dev/null ;;
           esac && echo "EXITED BY ITSELF" || echo "EXIT CODE $? (124 = still running at the timeout)"

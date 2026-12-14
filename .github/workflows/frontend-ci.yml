@@ -1,10 +1,8 @@
 name: Frontend CI
 
-# Not on a push for the moment (decision of 2026-10-13, Actions minutes): run it from
-# Actions › Frontend CI › Run workflow.
+# TEMPORARY (diagnosis of ng build / ng test never exiting): restored right after.
 on:
   pull_request:
-  # The tests (unit, end-to-end) run on demand only: Actions › Frontend CI › Run workflow.
   workflow_dispatch:
 
 permissions:
@@ -19,44 +17,45 @@ env:
   NG_CLI_ANALYTICS: "false"
 
 jobs:
-  quality:
-    name: Lint, production build (unit tests on demand)
+  diag:
+    name: Diag ${{ matrix.variant }}
     runs-on: ubuntu-latest
-    # A build that never exits (seen since 2026-11-25) fails here, not after GitHub's 6 hours.
-    timeout-minutes: 30
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [build, build-no-parallel-ts, test, build-at-f92f207]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.variant == 'build-at-f92f207' && 'f92f2070c705808562eb49fd92ec5f0b3bce429f' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      # Not run automatically (decision of 2026-10-09): on demand only.
-      - run: npm test
-        if: github.event_name == 'workflow_dispatch'
-      - run: npm run build
-
-  e2e:
-    name: End-to-end (journeys, layout ×3 viewports, accessibility, API session)
-    # Not run automatically (decision of 2026-10-09): on demand only, Actions › Run workflow.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # No test reaches the real API: in API mode the network is answered by the tests.
-      - run: npm run e2e
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: playwright-report
-          path: |
-            playwright-report
-            e2e/.results
-          retention-days: 7
+      - name: Run with an active-handle dump every 15 s
+        run: |
+          cat > "$RUNNER_TEMP/handles.cjs" <<'EOF'
+          const { threadId } = require('node:worker_threads');
+          const started = Date.now();
+          const describe = (h) => {
+            const name = h?.constructor?.name ?? typeof h;
+            if (name === 'ChildProcess') return `ChildProcess(${h.spawnfile} ${(h.spawnargs || []).slice(1, 4).join(' ')})`;
+            if (name === 'Worker') return `Worker#${h.threadId}`;
+            if (name === 'Socket' || name === 'Pipe') return `${name}(fd ${h._handle?.fd} ${h._handle?.constructor?.name})`;
+            if (name === 'Timeout') return `Timeout(${h._idleTimeout}ms ${String(h._onTimeout).replace(/\s+/g, ' ').slice(0, 120)})`;
+            return name;
+          };
+          setInterval(() => {
+            const handles = process._getActiveHandles().map(describe);
+            console.error(`[handles pid ${process.pid} thread ${threadId} +${Math.round((Date.now() - started) / 1000)}s] ${process.getActiveResourcesInfo().join(',')} :: ${handles.join(' | ')}`);
+          }, 15000).unref();
+          EOF
+          export NODE_OPTIONS="--require $RUNNER_TEMP/handles.cjs"
+          ng=./node_modules/.bin/ng
+          case "${{ matrix.variant }}" in
+            build | build-at-f92f207) timeout 150 $ng build ;;
+            build-no-parallel-ts) NG_BUILD_PARALLEL_TS=0 timeout 150 $ng build ;;
+            test) timeout 150 $ng test --watch=false ;;
+          esac && echo "EXITED BY ITSELF" || echo "EXIT CODE $? (124 = still running at the timeout)"

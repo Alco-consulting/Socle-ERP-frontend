@@ -90,9 +90,15 @@ export class AccountingSettingsPage {
   });
 
   protected readonly searchAccounts: AutocompleteSearch = (term) =>
-    this.api
-      .postableAccounts(term)
-      .pipe(map((accounts) => accounts.map((account) => accountOption(account)!)));
+    this.api.postableAccounts(term).pipe(
+      map((accounts) =>
+        accounts.map((account) => ({
+          id: account.public_id,
+          label: account.code,
+          detail: account.name,
+        })),
+      ),
+    );
   protected readonly settings = signal<Loaded | null>(null);
   protected readonly loadError = signal<UserError | null>(null);
   protected readonly saving = signal(false);

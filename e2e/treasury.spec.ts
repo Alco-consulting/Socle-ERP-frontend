@@ -328,6 +328,8 @@ test.describe('Trésorerie — tailles d’écran et accessibilité', () => {
   test('24, 26. clavier seul : ouvrir un relevé, exclure une ligne ; axe sans violation', async ({
     page,
   }) => {
+    // No fade-in: axe would measure the contrast of a dialog still appearing.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${ROOT}/releves`);
     await page.getByRole('link', { name: 'REL-2026-09' }).focus();
     await page.keyboard.press('Enter');

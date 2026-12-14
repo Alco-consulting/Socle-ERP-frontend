@@ -1,6 +1,6 @@
 <alco-page-header
-  title="Catégories d’immobilisations"
-  subtitle="Les comptes, le journal et la durée d’amortissement de chaque sorte de bien."
+  title="Modèles d’amortissement"
+  subtitle="La durée et le rythme des écritures ; les comptes sont sur le compte d’immobilisation."
 >
   @if (canManage()) {
     <div alcoPageActions>
@@ -11,9 +11,9 @@
         loadingLabel="Création…"
         (click)="createDefaults()"
       >
-        Créer les catégories usuelles
+        Créer les modèles usuels
       </button>
-      <a alcoButton variant="primary" icon="plus" routerLink="nouvelle">Nouvelle catégorie</a>
+      <a alcoButton variant="primary" icon="plus" routerLink="nouvelle">Nouveau modèle</a>
     </div>
   }
 </alco-page-header>
@@ -37,25 +37,20 @@
     <div class="empty-frame">
       <alco-empty-state
         icon="company"
-        title="Aucune catégorie pour l’instant."
-        message="« Créer les catégories usuelles » ajoute bâtiments, matériel, transport, informatique et mobilier, avec les comptes de votre plan."
+        title="Aucun modèle pour l’instant."
+        message="« Créer les modèles usuels » ajoute bâtiments, matériel, transport, informatique et mobilier, et les relie aux comptes de votre plan."
       />
     </div>
   } @else {
-    <alco-table
-      caption="Catégories d’immobilisations"
-      [columns]="columns"
-      [rows]="rows"
-      [rowId]="rowId"
-    >
-      <ng-template alcoCell="code" let-row>
-        <a [routerLink]="row.public_id">{{ row.code }}</a>
+    <alco-table caption="Modèles d’amortissement" [columns]="columns" [rows]="rows" [rowId]="rowId">
+      <ng-template alcoCell="name" let-row>
+        <a [routerLink]="row.public_id">{{ row.name }}</a>
       </ng-template>
-      <ng-template alcoCell="name" let-row>{{ row.name }}</ng-template>
-      <ng-template alcoCell="account" let-row>{{ row.asset_account?.code ?? '—' }}</ng-template>
       <ng-template alcoCell="duration" let-row>{{ durationOf(row) }}</ng-template>
+      <ng-template alcoCell="period" let-row>{{ periodOf(row) }}</ng-template>
+      <ng-template alcoCell="share" let-row>{{ shareOf(row) }}</ng-template>
     </alco-table>
   }
 } @else {
-  <alco-loading variant="table" [rows]="4" [columns]="4" label="Chargement des catégories…" />
+  <alco-loading variant="table" [rows]="4" [columns]="4" label="Chargement des modèles…" />
 }

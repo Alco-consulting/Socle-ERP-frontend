@@ -98,16 +98,16 @@ export class AssetDetailPage {
     const accounting = (this.plans.value() ?? []).filter((plan) => plan.kind === 'accounting');
     return accounting.find((plan) => plan.status === 'active') ?? accounting.at(-1) ?? null;
   });
-  /** One row a year: each a depreciation entry, posted at its date (note backend 0077). */
+  /** One row per depreciation entry, a year or a month (notes backend 0077, 0078). */
   protected readonly board = computed<readonly BoardRow[]>(() => {
     const plan = this.plan();
     if (plan) {
-      return (plan.years ?? []).map((year) => ({
-        date: year.date,
-        amount: year.amount,
-        cumulative: year.cumulative,
-        remaining: subtract(plan.depreciable_base ?? '0', year.cumulative),
-        entry: year.entry,
+      return (plan.board ?? plan.years ?? []).map((row) => ({
+        date: row.date,
+        amount: row.amount,
+        cumulative: row.cumulative,
+        remaining: subtract(plan.depreciable_base ?? '0', row.cumulative),
+        entry: row.entry,
       }));
     }
     return this.simulated() ?? [];
@@ -167,6 +167,7 @@ export class AssetDetailPage {
     }
     this.busy.set('compute');
     try {
+      const model = await firstValueFrom(this.api.category(asset.category.public_id));
       const lines = await firstValueFrom(
         this.api.simulate({
           currency: asset.currency,
@@ -179,7 +180,13 @@ export class AssetDetailPage {
           rounding: 'half_up',
         }),
       );
-      this.simulated.set(boardOf(lines, subtract(asset.gross_value, asset.residual_value)));
+      this.simulated.set(
+        boardOf(
+          lines,
+          subtract(asset.gross_value, asset.residual_value),
+          model.entry_period === 'month',
+        ),
+      );
       this.tab.set('board');
     } catch (failure) {
       const error = toUserError(failure, ASSET_ERRORS);

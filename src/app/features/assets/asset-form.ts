@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, firstValueFrom, map, of } from 'rxjs';
+import { Observable, catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 
 import { UserError, toUserError } from '../../core/errors/user-error';
 import { UnsavedChangesService } from '../../core/navigation/unsaved-changes';
@@ -24,9 +24,9 @@ import { isZeroDecimal, normalizeDecimalInput, trimDecimalZeros } from '../../sh
 import { EntriesApi } from '../accounting/data-access/entries-api';
 import { ASSET_ERRORS, linearRate } from './assets-presentation';
 import { AssetsApi } from './data-access/assets-api';
-import { Asset, AssetWrite } from './data-access/assets-models';
+import { Asset, AssetAccountSection, AssetWrite } from './data-access/assets-models';
 
-/** A new asset, or a draft one: the category proposes its duration (Odoo's form, simplified). */
+/** A new asset, or a draft one: its account proposes the model, the model its duration (Odoo). */
 @Component({
   selector: 'alco-asset-form',
   imports: [
@@ -72,6 +72,9 @@ export class AssetFormPage {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(255)],
     }),
+    asset_account: new FormControl<AutocompleteOption | null>(null, {
+      validators: Validators.required,
+    }),
     category: new FormControl('', { nonNullable: true, validators: Validators.required }),
     acquisition_date: new FormControl(localToday(), {
       nonNullable: true,
@@ -96,16 +99,36 @@ export class AssetFormPage {
     const years = Number(this.value().duration_years);
     return years >= 1 ? linearRate(years * 12) : '';
   });
-  /** The category's depreciation and expense accounts (the posting uses them). */
+  /** The account's « Amortissement » section (note backend 0078). */
+  protected readonly section = signal<AssetAccountSection | null>(null);
+  /** The depreciation and expense accounts the posting uses: the section's, else the model's. */
   protected readonly accounts = computed(() => {
+    const section = this.section();
     const chosen = this.categories().find((item) => item.public_id === this.value().category);
-    return chosen
-      ? {
-          depreciation: chosen.accumulated_depreciation_account?.code ?? '—',
-          expense: chosen.depreciation_expense_account?.code ?? '—',
-        }
-      : null;
+    if (!section && !chosen) {
+      return null;
+    }
+    return {
+      depreciation:
+        (section?.accumulated_depreciation_account ?? chosen?.accumulated_depreciation_account)
+          ?.code ?? '—',
+      expense:
+        (section?.depreciation_expense_account ?? chosen?.depreciation_expense_account)?.code ??
+        '—',
+    };
   });
+
+  /** Every account of the chart that takes entries, searched by code or name. */
+  protected readonly searchAccounts: AutocompleteSearch = (term) =>
+    this.entries.postableAccounts(term).pipe(
+      map((found) =>
+        found.map((account) => ({
+          id: account.public_id,
+          label: account.code,
+          detail: account.name,
+        })),
+      ),
+    );
 
   /** The company's partners, searched by code or name: the supplier of the asset. */
   protected readonly searchPartners: AutocompleteSearch = (term) =>
@@ -127,7 +150,20 @@ export class AssetFormPage {
         error: (failure: unknown) => this.loadError.set(toUserError(failure, ASSET_ERRORS)),
       });
     }
-    // A category chosen proposes its duration (the asset may keep another one).
+    // An account chosen proposes its model, as Odoo (the asset may take another one).
+    this.form.controls.asset_account.valueChanges
+      .pipe(
+        tap(() => this.section.set(null)),
+        switchMap((chosen) => (chosen ? this.sectionOf(chosen.id) : of(null))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((section) => {
+        this.section.set(section);
+        if (section?.model) {
+          this.form.controls.category.setValue(section.model.public_id);
+        }
+      });
+    // A model chosen proposes its duration (the asset may keep another one).
     this.form.controls.category.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       const chosen = this.categories().find((category) => category.public_id === id);
       if (chosen) {
@@ -149,7 +185,8 @@ export class AssetFormPage {
       this.form.controls.gross_value.setErrors({ server: 'Saisissez un montant (ex. 150000).' });
     }
     const residualText = this.form.controls.residual_value.value.trim();
-    const residual = residualText ? normalizeDecimalInput(residualText) : '0';
+    // Empty: the model's share for a new asset, 0 for a draft (what the form shows).
+    const residual = residualText ? normalizeDecimalInput(residualText) : this.isNew ? '' : '0';
     if (residual === null) {
       this.form.controls.residual_value.setErrors({ server: 'Saisissez un montant (ex. 0).' });
     }
@@ -182,18 +219,32 @@ export class AssetFormPage {
       acquisition_date: value.acquisition_date,
       currency: this.session.activeCompany()?.currency ?? '',
       gross_value: amount,
-      residual_value: residual,
+      // Left empty: the model's « Non amortissable » share (note backend 0078).
+      ...(residual ? { residual_value: residual } : {}),
+      asset_account: value.asset_account?.id ?? null,
       commissioning_date: value.commissioning_date || null,
       duration_months: Number(value.duration_years) * 12,
       partner: value.partner?.id ?? null,
     };
   }
 
+  private sectionOf(accountId: string): Observable<AssetAccountSection | null> {
+    return this.api.accountSection(accountId).pipe(catchError(() => of(null)));
+  }
+
   private fill(asset: Asset): void {
     this.asset.set(asset);
+    if (asset.asset_account) {
+      this.sectionOf(asset.asset_account.public_id).subscribe((section) =>
+        this.section.set(section),
+      );
+    }
     this.form.reset(
       {
         name: asset.name,
+        asset_account: asset.asset_account
+          ? { id: asset.asset_account.public_id, label: asset.asset_account.code }
+          : null,
         category: asset.category.public_id,
         acquisition_date: asset.acquisition_date,
         gross_value: trimDecimalZeros(asset.gross_value, 0),

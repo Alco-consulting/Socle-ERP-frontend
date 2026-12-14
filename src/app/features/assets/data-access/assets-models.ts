@@ -15,7 +15,10 @@ export type DepreciationMethod = 'linear' | 'declining';
 export type LineStatus = 'planned' | 'recorded' | 'accounted' | 'superseded' | 'cancelled';
 export type DisposalKind = 'sale' | 'scrapping' | 'other';
 
-/** `AssetsCategory`: the accounts, journal and usual duration of a kind of asset. */
+/** « Durée n Années / Mois »: one depreciation entry a year or a month (note backend 0078). */
+export type EntryPeriod = 'year' | 'month';
+
+/** « Modèle d'amortissement » (`AssetsCategory`, note backend 0078). */
 export interface AssetCategory {
   readonly public_id: string;
   readonly code: string;
@@ -29,22 +32,33 @@ export interface AssetCategory {
   readonly disposal_proceeds_account: CodeRef | null;
   readonly default_method: DepreciationMethod;
   readonly default_duration_months: number;
+  readonly entry_period: EntryPeriod;
+  /** « Non amortissable » in %: the residual value proposed for each asset. */
+  readonly non_depreciable_rate: string;
 }
 
-/** What the category form sends; accounts and journal by public id (`null`: none). */
+/** What the model form sends; the code is made from the name, the accounts by the server. */
 export interface CategoryWrite {
-  readonly code: string;
   readonly name: string;
   readonly journal: string | null;
-  readonly asset_account: string | null;
+  readonly default_duration_months: number;
+  readonly entry_period: EntryPeriod;
+  readonly non_depreciable_rate: string;
+}
+
+/** « Amortissement » of an account in the chart (note backend 0078). */
+export interface AssetAccountSection {
+  readonly account: NamedRef;
+  readonly model: NamedRef | null;
+  readonly accumulated_depreciation_account: NamedRef | null;
+  readonly depreciation_expense_account: NamedRef | null;
+}
+
+/** What the account's section sends, by public id (`null`: none). */
+export interface AssetAccountSectionWrite {
+  readonly model: string | null;
   readonly accumulated_depreciation_account: string | null;
   readonly depreciation_expense_account: string | null;
-  readonly disposal_value_account: string | null;
-  readonly disposal_proceeds_account: string | null;
-  readonly default_method: DepreciationMethod;
-  readonly default_duration_months: number;
-  readonly default_prorata: 'none' | 'daily';
-  readonly default_residual_rule: 'last_period' | 'exact';
 }
 
 /** « Créer les catégories usuelles »: those created, the names already there (kept). */
@@ -70,7 +84,7 @@ export interface Asset {
   readonly name: string;
   readonly reference: string;
   readonly category: NamedRef;
-  /** The category's asset account (« Compte d'immobilisation »). */
+  /** « Compte d'immobilisation »: the invoice line's, else the model's (note backend 0078). */
   readonly asset_account: NamedRef | null;
   readonly status: AssetStatus;
   readonly acquisition_date: string;
@@ -109,8 +123,9 @@ export interface AssetWrite {
   readonly acquisition_date: string;
   readonly currency: string;
   readonly gross_value: string;
-  /** Kept above nothing: what the asset is still worth at the end (note backend 0074). */
-  readonly residual_value: string;
+  /** What the asset is still worth at the end; left out: the model's « Non amortissable ». */
+  readonly residual_value?: string;
+  readonly asset_account: string | null;
   /** Put in service on « Confirmer »; `null`: the acquisition date. */
   readonly commissioning_date: string | null;
   readonly duration_months: number;
@@ -122,6 +137,8 @@ export interface AssetQuery {
   readonly status?: AssetStatus | null;
   /** The supplier invoice's entry: its assets (note backend 0077). */
   readonly sourceEntry?: string | null;
+  /** The model's assets: its « Immobilisation(s) » button (note backend 0078). */
+  readonly category?: string | null;
   readonly page?: number;
 }
 
@@ -149,6 +166,18 @@ export interface DepreciationPlan {
   readonly lines: readonly DepreciationLine[];
   /** The lines by year, as the referent's table (note backend 0074). */
   readonly years?: readonly PlanYear[];
+  /** One row per depreciation entry, by year or month as the model says (note backend 0078). */
+  readonly board?: readonly BoardEntryRow[];
+}
+
+/** A row of « Tableau des amortissements »: « 2026 » or « 2026-03 », with its entry. */
+export interface BoardEntryRow {
+  readonly period: string;
+  readonly date: string;
+  readonly entry: PlanYear['entry'];
+  readonly amount: string;
+  readonly cumulative: string;
+  readonly net_value: string;
 }
 
 /** A year of the board, with its depreciation entry (posted at its date, note backend 0077). */

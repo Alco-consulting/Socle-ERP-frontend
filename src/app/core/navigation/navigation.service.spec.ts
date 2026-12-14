@@ -213,6 +213,11 @@ describe('NavigationService', () => {
     // Only the reports of the user's permission, under their title.
     expect(analysis?.children).toEqual([
       {
+        label: 'Réévaluation des devises',
+        group: 'Rapports comptables',
+        url: '/app/comptabilite/analyse/reevaluation-devises',
+      },
+      {
         label: 'Échéances',
         group: 'Rapports de tiers',
         url: '/app/comptabilite/echeances',

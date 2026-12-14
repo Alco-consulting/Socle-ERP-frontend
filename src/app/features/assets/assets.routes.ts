@@ -7,7 +7,7 @@ const assetForm = () => import('./asset-form').then((m) => m.AssetFormPage);
 const categoryForm = () => import('./category-form').then((m) => m.AssetCategoryFormPage);
 
 /**
- * Comptabilité › Actif & passif › Immobilisations (notes backend 0060, 0077): assets, categories. Paths
+ * Comptabilité › Actif & passif › Immobilisations (notes backend 0060, 0077, 0078): assets, models. Paths
  * start with the section's (`immobilisations/…`), whose guard checks `assets.read`.
  */
 export const ASSETS_ROUTES: Routes = [
@@ -44,8 +44,8 @@ export const ASSETS_ROUTES: Routes = [
     ],
   },
   {
-    path: 'immobilisations/categories',
-    data: { breadcrumb: 'Catégories' },
+    path: 'immobilisations/modeles',
+    data: { breadcrumb: 'Modèles d’amortissement' },
     children: [
       {
         path: '',
@@ -53,14 +53,14 @@ export const ASSETS_ROUTES: Routes = [
       },
       {
         path: 'nouvelle',
-        data: { breadcrumb: 'Nouvelle catégorie' },
+        data: { breadcrumb: 'Nouveau modèle' },
         canActivate: [permissionGuard('assets.manage_categories')],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: categoryForm,
       },
       {
         path: ':id',
-        data: { breadcrumb: 'Catégorie' },
+        data: { breadcrumb: 'Modèle' },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: categoryForm,
       },

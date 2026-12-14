@@ -81,7 +81,9 @@ test.describe('Règles de mise en page', () => {
     } else {
       // One menu named after the current screen, still grouped under titles.
       await page.getByRole('button', { name: 'Navigation Comptabilité : Tableau de bord' }).click();
-      await expect(page.getByRole('group', { name: 'Comptabilité', exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('group', { name: 'Comptabilité · Transactions', exact: true }),
+      ).toBeVisible();
       await expect(
         page.getByRole('group', { name: 'Analyse · Rapports comptables' }),
       ).toBeVisible();

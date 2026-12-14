@@ -143,9 +143,7 @@ test.describe('Facturation', () => {
 
     await post(page);
 
-    await expect(
-      page.getByText('Un produit de la facture n’a pas de compte pour ce côté.'),
-    ).toBeVisible();
+    await expect(page.getByText('Une ligne de la facture n’a pas de compte.')).toBeVisible();
     await expect(heading(page)).toHaveText('Brouillon');
   });
 

@@ -1,22 +1,16 @@
 import { environment as production } from './environment.production';
 import { environment as development } from './environment.development';
 import { environment as testing } from './environment.testing';
-import { environment as vercel } from './environment.vercel';
 
-const ALL = { production, development, testing, vercel };
+const ALL = { production, development, testing };
 
 describe('Environments', () => {
-  it('production talks to the deployed API', () => {
-    expect(production.apiBaseUrl).toBe('https://api.alcoconsulting.tech/api/v1');
+  it('production asks its own server: relative URL, the same build for every application', () => {
+    expect(production.apiBaseUrl).toBe('/api/v1');
   });
 
   it('development goes through the dev proxy (relative URL, same origin)', () => {
     expect(development.apiBaseUrl).toBe('/api/v1');
-  });
-
-  it('Vercel relaie l’API : URL relative, même origine que le site (vercel.json)', () => {
-    expect(vercel.apiBaseUrl).toBe('/api/v1');
-    expect(vercel.name).toBe('production');
   });
 
   it('tests never target the real API', () => {

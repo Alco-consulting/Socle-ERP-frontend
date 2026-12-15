@@ -1,0 +1,12 @@
+# Sent to docker build: the sources only; the image installs and builds by itself.
+node_modules
+dist
+.angular
+.git
+.github
+coverage
+e2e/.results
+playwright-report
+test-results
+.vercel
+.env*

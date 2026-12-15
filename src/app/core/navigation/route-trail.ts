@@ -11,6 +11,7 @@ import { Title } from '@angular/platform-browser';
 import { filter, map } from 'rxjs';
 
 import { BreadcrumbItem } from '../../shared/ui/breadcrumb/breadcrumb';
+import { Brand } from '../brand/brand';
 import { APP_ROOT, findApplication } from './applications';
 
 /**
@@ -52,6 +53,7 @@ export function buildTrail(root: ActivatedRouteSnapshot): BreadcrumbItem[] {
 export class BreadcrumbService {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly brand = inject(Brand);
   private readonly named = signal<{ readonly url: string; readonly label: string } | null>(null);
 
   private readonly trail = toSignal(
@@ -84,19 +86,20 @@ export class BreadcrumbService {
     const labels = this.items()
       .map((item) => item.label)
       .reverse();
-    this.title.setTitle([...labels, 'Alco'].join(' · '));
+    this.title.setTitle([...labels, this.brand.name()].join(' · '));
   }
 }
 
-/** Browser tab title from the same trail: « Écritures · Comptabilité · Alco ». */
+/** Browser tab title from the same trail: « Écritures · Comptabilité · Alco » (the brand). */
 @Injectable()
 export class AlcoTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
+  private readonly brand = inject(Brand);
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
     const trail = buildTrail(snapshot.root).map((item) => item.label);
     const own = this.buildTitle(snapshot);
     const parts = trail.length > 0 ? trail.reverse() : own ? [own] : [];
-    this.title.setTitle([...parts, 'Alco'].join(' · '));
+    this.title.setTitle([...parts, this.brand.name()].join(' · '));
   }
 }

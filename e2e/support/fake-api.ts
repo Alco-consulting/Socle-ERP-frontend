@@ -381,6 +381,17 @@ export class FakeApi {
       this.defaultCompany = company;
       return route.fulfill({ status: 200, json: { default_company: company } });
     });
+    // The product's name, the charter of the installation's company (backend note 0080).
+    await page.route('**/api/v1/application/', (route) => {
+      this.calls.push(route.request());
+      if (this.down) {
+        return route.abort('connectionrefused');
+      }
+      return route.fulfill({
+        status: 200,
+        json: { name: 'Alco', ...this.settings.charter(COMPANY_A.public_id) },
+      });
+    });
     await page.route('**/api/v1/auth/csrf/', async (route) => {
       this.calls.push(route.request());
       await this.setCsrf('tok-e2e');

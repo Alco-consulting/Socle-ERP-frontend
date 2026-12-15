@@ -138,6 +138,8 @@
   --color-plate-negative: #ffb4ab;
   // The logo's « C », drawn large and faint in a corner of the plate.
   --color-plate-ring: rgba(168, 192, 214, 0.16);
+  // Under a client's logo, drawn for paper: white in both themes.
+  --color-logo-plate: #ffffff;
   // The quiet rule between the head of a block and its body.
   --color-rule-strong: var(--gray-150);
 

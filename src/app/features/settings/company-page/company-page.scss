@@ -18,3 +18,63 @@
 .alco-caption {
   margin: 0;
 }
+
+// The charter (backend note 0080): the logo as shown, then its commands.
+.logo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.logo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 12rem;
+  height: 6rem;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+
+  img {
+    width: 100%;
+    height: 100%;
+    padding: var(--space-2);
+    background: var(--color-logo-plate);
+    object-fit: contain;
+  }
+}
+
+.logo-error {
+  margin: 0;
+  color: var(--color-danger-text);
+}
+
+.color {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch {
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 2px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}

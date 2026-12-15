@@ -23,6 +23,11 @@ export interface Company {
   readonly accounting_framework: string;
   readonly number_format: NumberFormat;
   readonly date_format: DateFormat;
+  /** The charter (backend note 0080): `#rrggbb`, or empty. */
+  readonly primary_color: string;
+  readonly secondary_color: string;
+  /** The logo's address, or `null` without one. */
+  readonly logo: string | null;
   readonly created_at: string;
 }
 
@@ -40,6 +45,8 @@ export type CompanyChanges = Partial<
     | 'email'
     | 'number_format'
     | 'date_format'
+    | 'primary_color'
+    | 'secondary_color'
   >
 >;
 
@@ -76,6 +83,17 @@ export class SettingsApi {
 
   updateCompany(id: string, changes: CompanyChanges): Observable<Company> {
     return this.api.patch<Company>(`companies/${encodeURIComponent(id)}/`, changes);
+  }
+
+  /** The image becomes the company's logo (PNG, JPEG or WebP, 1 MB at most). */
+  setCompanyLogo(id: string, image: File): Observable<Company> {
+    const data = new FormData();
+    data.append('file', image);
+    return this.api.put<Company>(`companies/${encodeURIComponent(id)}/logo/`, data);
+  }
+
+  removeCompanyLogo(id: string): Observable<void> {
+    return this.api.delete(`companies/${encodeURIComponent(id)}/logo/`);
   }
 
   users(page: number, pageSize = SETTINGS_PAGE_SIZE): Observable<Paginated<AppUser>> {

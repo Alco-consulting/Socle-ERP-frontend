@@ -16,6 +16,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { safeReturnUrl } from '../../core/auth/return-url';
 import { LOGIN_REASON, LOGIN_RETURN, SessionService } from '../../core/auth/session.service';
+import { Brand } from '../../core/brand/brand';
 import { serverFieldErrors } from '../../core/errors/field-errors';
 import { UserError, toUserError } from '../../core/errors/user-error';
 import { ApiError, toApiError } from '../../core/http/api-error';
@@ -52,6 +53,7 @@ const SELF_EXPLANATORY = new Set(['invalid_credentials', 'throttled', 'validatio
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPage {
+  protected readonly brand = inject(Brand);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);

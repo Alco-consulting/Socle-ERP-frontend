@@ -6,6 +6,7 @@ import { AlcoIcon } from '../../../shared/ui/icon/icon';
 import { AlcoToastService } from '../../../shared/ui/toast/toast.service';
 import { PasswordDialogService } from '../../auth/password-dialog';
 import { SessionService } from '../../auth/session.service';
+import { Brand } from '../../brand/brand';
 import { CompanyContextService } from '../../company/company-context.service';
 import { toUserError } from '../../errors/user-error';
 import { ApiError } from '../../http/api-error';
@@ -37,6 +38,7 @@ export class AlcoTopbar {
   private readonly passwordDialog = inject(PasswordDialogService);
   protected readonly theme = inject(ThemeService);
   protected readonly palette = inject(CommandPaletteService);
+  protected readonly brand = inject(Brand);
 
   /** Current application; absent on the launcher. */
   readonly app = input<AlcoApplication | null>(null);

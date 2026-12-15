@@ -11,7 +11,8 @@ import { valueText } from './audit-presentation';
 import { AuditEvent } from './data-access/audit-api';
 
 const EVENTS = '/api/v1/audit/events/';
-const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+// Longer than the filters' 300 ms debounce, as the other specs wait for theirs.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 350));
 const page = (results: unknown[]) => ({
   count: results.length,
   next: null,

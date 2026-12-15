@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 
-import { COMPANY_B, PASSWORD, THROTTLED, USER, expect, test } from './support/fake-api';
+import { COMPANY_A, COMPANY_B, PASSWORD, THROTTLED, USER, expect, test } from './support/fake-api';
 
 /**
  * Login, Django session and CSRF in a real browser, against the fake API
@@ -42,6 +42,25 @@ test.describe('Connexion', () => {
     await page.reload();
     await expect(page).toHaveURL(/\/app$/);
     await expect(tiles(page)).toHaveText(ACCOUNTANT_TILES);
+  });
+
+  test('the client’s charter: its logo whole, its colours, the product’s name', async ({
+    page,
+    api,
+  }) => {
+    api.signedOut();
+    api.settings.withCharter(COMPANY_A.public_id, { primary: '#14532d', secondary: '#f59e0b' });
+    await page.goto('/login');
+    const brand = page.locator('.brand');
+    await expect(brand).toHaveCSS('background-image', /rgb\(20, 83, 45\)/);
+    await expect(brand).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(brand.locator('.brand-name')).toHaveText('Alco');
+    const size = await brand.locator('img').evaluate((image: HTMLImageElement) => ({
+      natural: image.naturalWidth / image.naturalHeight,
+      shown: image.clientWidth / image.clientHeight,
+    }));
+    expect(size.natural).toBe(4);
+    expect(size.shown).toBeGreaterThan(2);
   });
 
   test('back to the page asked before login', async ({ page, api }) => {

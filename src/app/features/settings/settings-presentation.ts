@@ -182,6 +182,10 @@ export function initials(user: Pick<AppUser, 'first_name' | 'last_name' | 'email
 }
 
 export const SETTINGS_ERRORS: ErrorCatalog = {
+  company_logo_rejected: {
+    title: 'Ce fichier ne peut pas servir de logo.',
+    message: 'Choisissez une image PNG, JPEG ou WebP d’1 Mo au plus.',
+  },
   already_member: {
     title: 'Cette personne est déjà membre de la société.',
     message: 'Retrouvez-la dans la liste pour changer ses droits.',

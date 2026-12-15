@@ -1,11 +1,13 @@
 @use 'breakpoints' as bp;
 
-// White glass over the page: what scrolls under it stays faintly visible.
+// White glass over the page: what scrolls under it stays faintly visible. The client's main
+// colour, when its company has one, runs along its top (backend note 0080).
 :host {
   display: block;
   border-bottom: var(--border-width) solid var(--color-border);
   background: var(--color-topbar);
   color: var(--color-text);
+  box-shadow: inset 0 3px 0 var(--brand-primary, transparent);
   backdrop-filter: saturate(1.6) blur(14px);
 }
 

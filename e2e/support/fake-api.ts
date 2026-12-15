@@ -381,7 +381,7 @@ export class FakeApi {
       this.defaultCompany = company;
       return route.fulfill({ status: 200, json: { default_company: company } });
     });
-    // Alco's own brand, as the deployment without APP_NAME (backend note 0080).
+    // The product's name, the charter of the installation's company (backend note 0080).
     await page.route('**/api/v1/application/', (route) => {
       this.calls.push(route.request());
       if (this.down) {
@@ -389,7 +389,7 @@ export class FakeApi {
       }
       return route.fulfill({
         status: 200,
-        json: { name: 'Alco', primary_color: null, accent_color: null, logo: null },
+        json: { name: 'Alco', ...this.settings.charter(COMPANY_A.public_id) },
       });
     });
     await page.route('**/api/v1/auth/csrf/', async (route) => {

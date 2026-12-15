@@ -1,7 +1,8 @@
 @use 'breakpoints' as bp;
 
 // Two halves on a wide screen: the brand on the logo's gradient, the form on the page. On a
-// tablet or a phone, the form alone under a short band of the gradient.
+// tablet or a phone, the form alone under a short band of the gradient. The client's colours,
+// when its company has them, replace Alco's (--brand-*, set by Brand: backend note 0080).
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -18,7 +19,7 @@
     justify-items: center;
     padding: var(--space-7) var(--space-4) var(--space-6);
     background:
-      var(--gradient-plate) top / 100% 15rem no-repeat,
+      var(--brand-plate, var(--gradient-plate)) top / 100% 15rem no-repeat,
       var(--color-bg);
   }
 
@@ -36,8 +37,8 @@
   justify-content: center;
   gap: var(--space-4);
   padding: var(--space-8) clamp(var(--space-6), 6vw, 6rem);
-  background: var(--gradient-plate);
-  color: var(--color-plate-text);
+  background: var(--brand-plate, var(--gradient-plate));
+  color: var(--brand-on-primary, var(--color-plate-text));
 
   // The logo's « C », drawn large behind the words.
   &::before {
@@ -67,6 +68,18 @@
   box-shadow: 0 0 0 6px var(--color-plate-band);
 }
 
+// The client's logo, whole, whatever its width.
+.client-logo {
+  align-self: flex-start;
+  width: auto;
+  max-width: min(18rem, 100%);
+  height: 6rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-logo-plate);
+  object-fit: contain;
+}
+
 .brand-name {
   margin-top: var(--space-3);
   font-size: var(--font-size-plate-figure);
@@ -75,14 +88,14 @@
   line-height: var(--line-height-tight);
 
   span {
-    color: var(--color-plate-muted);
+    color: var(--brand-on-primary-muted, var(--color-plate-muted));
     font-weight: var(--font-weight-medium);
   }
 }
 
 .brand-line {
   max-width: 28rem;
-  color: var(--color-plate-muted);
+  color: var(--brand-on-primary-muted, var(--color-plate-muted));
   font-size: var(--font-size-lead);
   line-height: var(--line-height-base);
 }
@@ -107,7 +120,7 @@
       width: 0.5rem;
       height: 0.5rem;
       border-radius: 50%;
-      background: var(--color-accent);
+      background: var(--brand-secondary, var(--color-accent));
       box-shadow: 0 0 0 5px var(--color-plate-band);
     }
   }

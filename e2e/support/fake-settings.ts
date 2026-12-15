@@ -4,7 +4,8 @@ import { PartnersContext } from './fake-partners';
 
 /**
  * Paramètres of the fake API, shaped like the OpenAPI schemas: the active company's record
- * (`companies/{id}/`, `companies.read` / `companies.update`), the platform's users
+ * and its charter (`companies/{id}/`, `companies/{id}/logo/`, `companies.read` /
+ * `companies.update`), the platform's users
  * (`users/`, the global `users.read`) and the company's members (`memberships/`,
  * `companies.manage_members`), with the backend's rules: one membership per user and company,
  * only rights the user holds are granted, their own membership is not changed here.
@@ -71,6 +72,13 @@ const PEOPLE: readonly UserJson[] = [
 
 const STAMP = '2026-01-05T08:00:00Z';
 
+/** A wide logo (160 × 40, dark green): PNG. */
+export const LOGO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAoCAIAAAD2TmbPAAAAWklEQVR42u3RAQ0AAAjDsIvABmrw7wUdkCZTsKam9bhYAFiABViABViABRiwAAuwAAuwAAswYAEWYAEWYAEWYAEGLMACLMACLMACDFiABViABViABRiwAOtmC76sdNNKWGK3AAAAAElFTkSuQmCC',
+  'base64',
+);
+const LOGO_VERSION = '?v=0123456789abcdef';
+
 const error = (code: string, details: unknown = null) => ({
   error: { code, message: code, details, correlation_id: 'e2e' },
 });
@@ -93,9 +101,32 @@ export class FakeSettings {
     private readonly globalPermissions: () => readonly string[],
   ) {}
 
+  /** The charter the company's administrator set (a logo, or none). */
+  withCharter(company: string, colors: { primary: string; secondary: string }, logo = true): void {
+    Object.assign(this.record(company) ?? {}, {
+      primary_color: colors.primary,
+      secondary_color: colors.secondary,
+      logo: logo ? this.logoUrl(company) : null,
+    });
+  }
+
+  /** What `application/` tells of the installation's company: its colours, its logo. */
+  charter(company: string): Record<string, unknown> {
+    const record = this.record(company);
+    return {
+      primary_color: record?.['primary_color'] || null,
+      secondary_color: record?.['secondary_color'] || null,
+      logo: record?.['logo'] ? `/api/v1/application/logo/${LOGO_VERSION}` : null,
+    };
+  }
+
   async install(): Promise<void> {
     const page = this.context.page;
     await page.route('**/api/v1/companies/*/', (route) => this.company(route));
+    await page.route('**/api/v1/companies/*/logo/**', (route) => this.logo(route));
+    await page.route('**/api/v1/application/logo/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'image/png', body: LOGO }),
+    );
     await page.route('**/api/v1/users/**', (route) => this.users(route));
     await page.route('**/api/v1/memberships/**', (route) => this.memberships(route));
   }
@@ -105,33 +136,72 @@ export class FakeSettings {
     await route.fulfill({ status, json });
   }
 
+  private logoUrl(company: string): string {
+    return `/api/v1/companies/${company}/logo/${LOGO_VERSION}`;
+  }
+
+  /** The company's record, made at its first use. */
+  private record(id: string): Record<string, unknown> | undefined {
+    const base = this.companyById(id);
+    if (base && !this.companies.has(id)) {
+      this.companies.set(id, {
+        ...base,
+        registration_number: 'GN.TCC.2019.B.04512',
+        tax_identifier: '123456789',
+        address: 'Immeuble Kaloum Center, 5e étage',
+        city: 'Conakry',
+        phone: '+224 620 00 00 00',
+        email: 'contact@alco.example.org',
+        primary_color: '',
+        secondary_color: '',
+        logo: null,
+        accounting_framework: 'SYSCOHADA',
+        number_format: 'space_comma',
+        date_format: 'DD/MM/YYYY',
+        fiscal_settings: {},
+        accounting_settings: {},
+        created_at: STAMP,
+      });
+    }
+    return this.companies.get(id);
+  }
+
+  /** The image (an `<img>` sends no company header), replaced or removed by an administrator. */
+  private async logo(route: Route): Promise<void> {
+    const request = route.request();
+    const id = new URL(request.url()).pathname.split('/').at(-3) ?? '';
+    const record = this.record(id);
+    if (!record) {
+      return this.answer(route, 404, error('not_found'));
+    }
+    if (request.method() === 'GET') {
+      return route.fulfill({ status: 200, contentType: 'image/png', body: LOGO });
+    }
+    if (!(await this.context.csrfOk(request))) {
+      return this.answer(route, 403, error('csrf_failed'));
+    }
+    if (!(await this.context.permissionsOf(request)).includes('companies.update')) {
+      return this.answer(route, 403, error('company_permission_denied'));
+    }
+    record['logo'] = request.method() === 'PUT' ? this.logoUrl(id) : null;
+    if (request.method() === 'DELETE') {
+      this.context.calls.push(request);
+      return route.fulfill({ status: 204 });
+    }
+    return this.answer(route, 200, record);
+  }
+
   private async company(route: Route): Promise<void> {
     const request = route.request();
     const id = new URL(request.url()).pathname.split('/').at(-2) ?? '';
-    const base = this.companyById(id);
+    const record = this.record(id);
     const permissions = await this.context.permissionsOf(request);
-    if (!base || (await request.headerValue('x-company-id')) !== id) {
+    if (!record || (await request.headerValue('x-company-id')) !== id) {
       return this.answer(route, 404, error('not_found'));
     }
     if (!permissions.includes('companies.read')) {
       return this.answer(route, 403, error('company_permission_denied'));
     }
-    const record = this.companies.get(id) ?? {
-      ...base,
-      registration_number: 'GN.TCC.2019.B.04512',
-      tax_identifier: '123456789',
-      address: 'Immeuble Kaloum Center, 5e étage',
-      city: 'Conakry',
-      phone: '+224 620 00 00 00',
-      email: 'contact@alco.example.org',
-      accounting_framework: 'SYSCOHADA',
-      number_format: 'space_comma',
-      date_format: 'DD/MM/YYYY',
-      fiscal_settings: {},
-      accounting_settings: {},
-      created_at: STAMP,
-    };
-    this.companies.set(id, record);
     if (request.method() === 'PATCH') {
       if (!(await this.context.csrfOk(request))) {
         return this.answer(route, 403, error('csrf_failed'));

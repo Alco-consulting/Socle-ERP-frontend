@@ -12,11 +12,11 @@
     [title]="title()"
     subtitle="Fiche de la société"
     [sticky]="canSave()"
-    [dirty]="form.dirty"
+    [dirty]="dirty()"
   >
     @if (canSave()) {
       <div alcoPageActions>
-        @if (form.dirty) {
+        @if (dirty()) {
           <button alcoButton type="button" variant="ghost" (click)="discard()">Annuler</button>
         }
         <button
@@ -138,6 +138,101 @@
         <p class="alco-caption wide">
           Le pays, la devise et le référentiel sont fixés à la création de la société.
         </p>
+      </div>
+    </section>
+
+    <section class="alco-form-section" aria-labelledby="charter-title">
+      <div class="alco-form-section__intro">
+        <h2 id="charter-title" class="alco-section-title">Charte graphique</h2>
+        <p>Le logo et les couleurs de la société : page de connexion, barre du haut, onglet.</p>
+      </div>
+      <div class="grid">
+        <div class="logo wide">
+          <span class="fixed-label">Logo</span>
+          <div class="logo-row">
+            <div class="logo-preview">
+              @if (logoPreview(); as source) {
+                <img [src]="source" alt="Logo de la société" />
+              } @else {
+                <span class="alco-caption">Aucun logo</span>
+              }
+            </div>
+            @if (canSave()) {
+              <input
+                #logoFile
+                class="alco-sr-only"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                tabindex="-1"
+                aria-hidden="true"
+                (change)="chooseLogo($event)"
+              />
+              <button alcoButton type="button" size="sm" icon="upload" (click)="logoFile.click()">
+                Choisir un logo
+              </button>
+              @if (logoPreview()) {
+                <button
+                  alcoButton
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  icon="trash"
+                  (click)="removeLogo()"
+                >
+                  Retirer le logo
+                </button>
+              }
+            }
+          </div>
+          @if (logoError(); as message) {
+            <p class="logo-error" role="alert">{{ message }}</p>
+          } @else if (canSave()) {
+            <p class="alco-caption">PNG, JPEG ou WebP, 1 Mo au plus.</p>
+          }
+        </div>
+        <alco-form-field label="Couleur principale" hint="Page de connexion, barre du haut.">
+          <div class="color">
+            <input
+              class="swatch"
+              type="color"
+              aria-label="Choisir la couleur principale"
+              [value]="swatch('primary_color')"
+              [disabled]="!canSave()"
+              (input)="pickColor('primary_color', $event)"
+            />
+            <input
+              alcoInput
+              formControlName="primary_color"
+              maxlength="7"
+              placeholder="#1d2086"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </alco-form-field>
+        <alco-form-field
+          label="Couleur secondaire"
+          hint="Touches de couleur de la page de connexion."
+        >
+          <div class="color">
+            <input
+              class="swatch"
+              type="color"
+              aria-label="Choisir la couleur secondaire"
+              [value]="swatch('secondary_color')"
+              [disabled]="!canSave()"
+              (input)="pickColor('secondary_color', $event)"
+            />
+            <input
+              alcoInput
+              formControlName="secondary_color"
+              maxlength="7"
+              placeholder="#dd1a1a"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </alco-form-field>
       </div>
     </section>
   </form>

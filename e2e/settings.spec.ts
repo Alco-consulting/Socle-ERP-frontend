@@ -2,10 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 
 import { COMPANY_A, FakeApi, PROFILES, expect, test } from './support/fake-api';
+import { LOGO } from './support/fake-settings';
 
 /**
- * Paramètres on the fake API: the company's record (identity, contact details, formats),
- * the platform's users, the members of the company and their rights by application, a
+ * Paramètres on the fake API: the company's record (identity, contact details, formats,
+ * charter), the platform's users, the members of the company and their rights by application, a
  * member added by their e-mail. Nothing reaches the real API.
  */
 
@@ -52,6 +53,33 @@ test.describe('Paramètres › Société', () => {
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('Ce champ est obligatoire.')).toBeVisible();
     await expect(page.getByLabel('Raison sociale')).toBeFocused();
+  });
+
+  test('sa charte, comme Odoo : le logo et les couleurs, aussitôt dans la barre du haut', async ({
+    page,
+    api,
+  }) => {
+    administrator(api, 'companies.update');
+    await page.goto('/app/parametres/societe');
+    const color = page.getByRole('textbox', { name: 'Couleur principale', exact: true });
+    await color.fill('#14532D');
+    await expect(page.getByLabel('Choisir la couleur principale')).toHaveValue('#14532d');
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: LOGO });
+    await expect(page.getByRole('img', { name: 'Logo de la société' })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('Fiche de la société enregistrée.')).toBeVisible();
+    const patch = api.calls.find((call) => call.method() === 'PATCH');
+    expect(patch?.postDataJSON()).toEqual({ primary_color: '#14532d' });
+    expect(api.callsTo(`companies/${COMPANY_A.public_id}/logo/`)).toHaveLength(1);
+    // The client's logo beside the product's name, its colour along the top.
+    const topbar = page.locator('alco-topbar');
+    await expect(topbar.locator('img.client')).toHaveAttribute('src', /application\/logo/);
+    await expect(topbar.locator('alco-logo')).toHaveText('Alco');
+    await expect(topbar).toHaveCSS('box-shadow', /rgb\(20, 83, 45\)/);
   });
 
   test('sans companies.update : en lecture seule', async ({ page, api }) => {

@@ -6,6 +6,9 @@ on:
   pull_request:
   # The tests (unit, end-to-end) run on demand only: Actions › Frontend CI › Run workflow.
   workflow_dispatch:
+  # A release: the image served by the stacks, published (job « image »).
+  push:
+    tags: ["frontend-v*"]
 
 permissions:
   contents: read
@@ -61,3 +64,72 @@ jobs:
             playwright-report
             e2e/.results
           retention-days: 7
+
+  image:
+    name: Image served by the stacks (built, checked; published at a frontend-vX.Y.Z tag)
+    # On demand and at a release tag only (Actions minutes).
+    if: github.event_name != 'pull_request'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: frontend:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build --tag "$IMAGE" .
+      - name: Served as in a stack (read-only, no capability, /tmp only)
+        run: |
+          docker run --detach --name front --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true --publish 127.0.0.1:8080:8080 "$IMAGE"
+          for attempt in $(seq 1 30); do
+            curl --silent --fail --output /dev/null http://127.0.0.1:8080/ && break
+            sleep 1
+          done
+          # A page of the application: index.html, asked again at each visit.
+          curl --silent --fail --dump-header page.headers --output page.html \
+            http://127.0.0.1:8080/app/comptabilite/tableau-de-bord
+          grep -q '<alco-root' page.html
+          grep -qi '^cache-control: no-cache' page.headers
+          grep -qi '^x-frame-options: DENY' page.headers
+          grep -qi '^x-content-type-options: nosniff' page.headers
+          # A file named after its content by the build: kept a year.
+          bundle="$(grep -o 'main-[A-Z0-9]\{8\}\.js' page.html | head -n 1)"
+          curl --silent --fail --dump-header bundle.headers --output /dev/null \
+            "http://127.0.0.1:8080/$bundle"
+          grep -qi '^cache-control: public, max-age=31536000, immutable' bundle.headers
+          # A file the build does not have: 404, never the page.
+          [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            http://127.0.0.1:8080/main-AAAAAAAA.js)" == 404 ]]
+      - name: Logs of the container
+        if: always()
+        run: docker logs front || true
+      # Repository settings, Secrets and variables, Actions: variables DOCKERHUB_USERNAME and
+      # DOCKERHUB_FRONTEND_REPOSITORY (e.g. <user>/comptabilite-frontend), secret DOCKERHUB_TOKEN
+      # (an access token with write access, never the account password).
+      - name: Push to Docker Hub, under the version of the Git tag
+        if: startsWith(github.ref, 'refs/tags/frontend-v')
+        env:
+          USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          REPOSITORY: ${{ vars.DOCKERHUB_FRONTEND_REPOSITORY }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$USERNAME" || -z "$REPOSITORY" || -z "$TOKEN" ]]; then
+            echo "::error::DOCKERHUB_USERNAME, DOCKERHUB_FRONTEND_REPOSITORY (variables) and DOCKERHUB_TOKEN (secret) are required"
+            exit 1
+          fi
+          # frontend-v1.2.3 -> 1.2.3. One version = one image, never overwritten.
+          version="${GITHUB_REF_NAME#frontend-v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag $GITHUB_REF_NAME is not frontend-vX.Y.Z"
+            exit 1
+          fi
+          echo "$TOKEN" | docker login --username "$USERNAME" --password-stdin
+          if docker manifest inspect "$REPOSITORY:$version" > /dev/null 2>&1; then
+            echo "::error::$REPOSITORY:$version already exists: a published version is never replaced"
+            exit 1
+          fi
+          docker tag "$IMAGE" "$REPOSITORY:$version"
+          docker push "$REPOSITORY:$version"
+          docker logout
+          echo "published: $REPOSITORY:$version"

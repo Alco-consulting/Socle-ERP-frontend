@@ -17,6 +17,7 @@ import {
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { SessionService } from './core/auth/session.service';
+import { loadBrand } from './core/brand/brand';
 import { CompanyContextService } from './core/company/company-context.service';
 import { provideAppConfig } from './core/config/app-config';
 import { provideApi } from './core/http/provide-api';
@@ -52,6 +53,8 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       // The back arrow knows the pages seen from the first one.
       inject(BackNavigation);
+      // The application's name and logo before the first screen (one front end for all).
+      return loadBrand();
     }),
   ],
 };

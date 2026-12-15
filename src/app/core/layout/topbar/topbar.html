@@ -1,7 +1,11 @@
 <header class="bar">
   <div class="start">
     <!-- The logo leads to the applications (no grid of dots). -->
-    <a class="brand" [routerLink]="home" aria-label="Toutes les applications — Alco Consulting">
+    <a
+      class="brand"
+      [routerLink]="home"
+      [attr.aria-label]="'Toutes les applications — ' + brand.fullName()"
+    >
       <alco-logo />
     </a>
     @if (app(); as current) {

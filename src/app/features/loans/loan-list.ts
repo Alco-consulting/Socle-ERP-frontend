@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -8,6 +7,7 @@ import { debounceTime } from 'rxjs';
 import { toUserError } from '../../core/errors/user-error';
 import { requestState } from '../../core/http/request-state';
 import { SessionStore } from '../../core/session/session.store';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoFormField } from '../../shared/forms/form-field';
 import { AlcoInput } from '../../shared/forms/input';
 import { AlcoAmountPipe } from '../../shared/pipes/amount.pipe';
@@ -28,7 +28,7 @@ import { LOAN_ERRORS, LOAN_STATUS } from './loans-presentation';
 @Component({
   selector: 'alco-loan-list',
   imports: [
-    DatePipe,
+    AlcoDate,
     ReactiveFormsModule,
     RouterLink,
     AlcoAmountPipe,

@@ -127,12 +127,12 @@
         </div>
         <div>
           <dt>Créé le</dt>
-          <dd>{{ lettering.created_at | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+          <dd>{{ lettering.created_at | alcoDate: 'time' }}</dd>
         </div>
         @if (lettering.status === 'cancelled') {
           <div>
             <dt>Annulé le</dt>
-            <dd>{{ lettering.cancelled_at | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+            <dd>{{ lettering.cancelled_at | alcoDate: 'time' }}</dd>
           </div>
           <div class="wide">
             <dt>Motif de l’annulation</dt>

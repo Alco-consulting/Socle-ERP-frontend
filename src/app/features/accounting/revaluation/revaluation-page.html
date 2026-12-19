@@ -68,7 +68,7 @@
             <tr>
               <td>
                 <a [routerLink]="[entriesUrl, line.entry]">{{ line.entry_number }}</a>
-                <span class="sub">{{ line.entry_date | date: 'dd/MM/yyyy' }}</span>
+                <span class="sub">{{ line.entry_date | alcoDate }}</span>
               </td>
               <td>{{ line.partner ?? '—' }}</td>
               <td class="mono">{{ line.account }}</td>

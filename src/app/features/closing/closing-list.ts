@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
@@ -6,6 +5,7 @@ import { catchError, firstValueFrom, map, of } from 'rxjs';
 import { toUserError } from '../../core/errors/user-error';
 import { requestState } from '../../core/http/request-state';
 import { SessionStore } from '../../core/session/session.store';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
 import { AlcoBadge } from '../../shared/ui/badge/badge';
 import { AlcoButton } from '../../shared/ui/button/button';
@@ -31,7 +31,7 @@ const LIVE = new Set(['in_progress', 'closed', 'completed']);
 @Component({
   selector: 'alco-closing-list',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoBadge,
     AlcoButton,

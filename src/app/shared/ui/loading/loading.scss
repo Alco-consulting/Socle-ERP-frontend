@@ -87,3 +87,19 @@
     animation: none;
   }
 }
+
+// Dans une autre application : un mot discret, et seulement si l'attente dure.
+.wait {
+  min-height: 40vh;
+  padding: 44px 20px;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-caption);
+  text-align: center;
+  animation: alco-wait var(--duration-base) var(--delay-wait) both;
+}
+
+@keyframes alco-wait {
+  from {
+    opacity: 0;
+  }
+}

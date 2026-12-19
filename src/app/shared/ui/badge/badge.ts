@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { HOST_DRESS } from '../../host/host-dress';
 import { AlcoIcon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -47,7 +48,7 @@ export const STATUS_PRESENTATION: Readonly<Record<BadgeStatus, StatusPresentatio
   `,
   styleUrl: './badge.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class]': '"alco-badge alco-badge--" + resolvedTone()' },
+  host: { '[class]': 'classes()' },
 })
 export class AlcoBadge {
   readonly status = input<BadgeStatus | undefined>(undefined);
@@ -61,5 +62,11 @@ export class AlcoBadge {
     return status ? STATUS_PRESENTATION[status] : undefined;
   });
   protected readonly resolvedTone = computed(() => this.presentation()?.tone ?? this.tone());
-  protected readonly iconName = computed(() => this.icon() ?? this.presentation()?.icon);
+  private readonly dress = inject(HOST_DRESS);
+  protected readonly classes = computed(
+    () => this.dress?.badge[this.resolvedTone()] ?? `alco-badge alco-badge--${this.resolvedTone()}`,
+  );
+  protected readonly iconName = computed(() =>
+    this.dress ? undefined : (this.icon() ?? this.presentation()?.icon),
+  );
 }

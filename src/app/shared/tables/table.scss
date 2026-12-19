@@ -1,73 +1,9 @@
 @use 'breakpoints' as bp;
+@use 'mode';
 
 :host {
   display: block;
   min-width: 0;
-}
-
-.scroll {
-  // Containing block for the screen-reader-only labels, so they are clipped with the table.
-  position: relative;
-  overflow-x: auto;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-
-  &:focus-visible {
-    outline-offset: var(--border-width);
-  }
-}
-
-// Posé bord à bord dans une carte (alco-card [flush]) : la carte encadre déjà le tableau.
-:host-context(.card-body--flush) .scroll {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-// The table fits: the frame clips without being a scroll container, so the header sticks
-// under the page's sticky top bar and menu.
-.scroll--fits {
-  overflow: clip;
-
-  thead th {
-    top: calc(var(--topbar-height) + var(--module-nav-height) + 2 * var(--border-width));
-    border-bottom: 0;
-    box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-border);
-  }
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-body);
-}
-
-th,
-td {
-  height: 48px;
-  padding: var(--space-2) var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-border-soft);
-  text-align: left;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
-// Column titles small, in capitals, on a quiet band: they name, the figures speak.
-thead th {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  height: 42px;
-  border-bottom-color: var(--color-border);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-semibold);
-  font-stretch: var(--font-stretch-narrow);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
 }
 
 .num {
@@ -113,22 +49,6 @@ thead th {
   }
 }
 
-tbody tr {
-  transition: background-color var(--duration-fast) var(--easing-standard);
-
-  &:hover {
-    background: var(--color-primary-softer);
-  }
-
-  &.clickable {
-    cursor: pointer;
-  }
-
-  &.selected {
-    background: var(--color-primary-soft);
-  }
-}
-
 .group-row th {
   height: 36px;
   padding: 0 var(--space-2);
@@ -153,25 +73,117 @@ tbody tr {
   color: var(--color-text-muted);
 }
 
-tfoot td {
-  border-top: 2px solid var(--color-border-strong);
-  border-bottom: 0;
-  background: var(--color-surface-muted);
-  font-weight: var(--font-weight-semibold);
-}
+@if mode.$hosted {
+  // La ligne qui s'ouvre : le même trait en marge que dans l'application.
+  .clickable {
+    cursor: pointer;
 
-tbody:last-of-type tr:last-child td {
-  border-bottom: 0;
-}
-
-.hide-below-laptop {
-  @include bp.below-laptop {
-    display: none;
+    &:hover > td:first-child {
+      box-shadow: inset 3px 0 0 var(--color-primary);
+    }
   }
-}
+} @else {
+  .scroll {
+    // Containing block for the screen-reader-only labels, so they are clipped with the table.
+    position: relative;
+    overflow-x: auto;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
 
-.hide-below-tablet {
-  @include bp.below-tablet {
-    display: none;
+    &:focus-visible {
+      outline-offset: var(--border-width);
+    }
+  }
+
+  // Posé bord à bord dans une carte (alco-card [flush]) : la carte encadre déjà le tableau.
+  :host-context(.card-body--flush) .scroll {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  // The table fits: the frame clips without being a scroll container, so the header sticks
+  // under the page's sticky top bar and menu.
+  .scroll--fits {
+    overflow: clip;
+
+    thead th {
+      top: calc(var(--topbar-height) + var(--module-nav-height) + 2 * var(--border-width));
+      border-bottom: 0;
+      box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-border);
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-body);
+  }
+
+  th,
+  td {
+    height: 48px;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border-soft);
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  // Column titles small, in capitals, on a quiet band: they name, the figures speak.
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    height: 42px;
+    border-bottom-color: var(--color-border);
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+    font-stretch: var(--font-stretch-narrow);
+    letter-spacing: var(--letter-spacing-caps);
+    text-transform: uppercase;
+  }
+
+  tbody tr {
+    transition: background-color var(--duration-fast) var(--easing-standard);
+
+    &:hover {
+      background: var(--color-primary-softer);
+    }
+
+    &.clickable {
+      cursor: pointer;
+    }
+
+    &.selected {
+      background: var(--color-primary-soft);
+    }
+  }
+
+  tfoot td {
+    border-top: 2px solid var(--color-border-strong);
+    border-bottom: 0;
+    background: var(--color-surface-muted);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  tbody:last-of-type tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .hide-below-laptop {
+    @include bp.below-laptop {
+      display: none;
+    }
+  }
+
+  .hide-below-tablet {
+    @include bp.below-tablet {
+      display: none;
+    }
   }
 }

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,6 +15,7 @@ import { requestState } from '../../core/http/request-state';
 import { BreadcrumbService } from '../../core/navigation/route-trail';
 import { SessionStore } from '../../core/session/session.store';
 import { AlcoAmountPipe } from '../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
 import { AlcoBadge } from '../../shared/ui/badge/badge';
 import { AlcoButton } from '../../shared/ui/button/button';
@@ -46,7 +46,7 @@ const OPEN = new Set(['planned', 'partial']);
 @Component({
   selector: 'alco-loan-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoBadge,

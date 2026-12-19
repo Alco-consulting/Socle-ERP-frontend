@@ -1,0 +1,185 @@
+// The layout of the screens inside another application: its cards, its bar, its windows.
+
+// ---- A list: one card (states, filters, search, actions, register), the pages under it.
+#comptabilite :has(> .control-panel.alco-bench) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0;
+
+  &::before {
+    content: '';
+    grid-area: 1 / 1 / 3 / -1;
+    align-self: stretch;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  > .control-panel,
+  > .control-panel > .controls,
+  > alco-page-header,
+  > alco-page-header .actions {
+    display: contents;
+  }
+
+  .status-tabs {
+    grid-area: 1 / 1;
+    margin: 10px var(--space-2) 10px var(--space-4);
+  }
+
+  alco-filter-bar {
+    grid-area: 1 / 2;
+    margin: 10px var(--space-2) 10px 0;
+
+    &:not(:has(button)) {
+      display: none;
+    }
+  }
+
+  .search {
+    grid-area: 1 / 3;
+    margin: 10px var(--space-4) 10px 0;
+  }
+
+  [alcoPageActions] {
+    grid-area: 1 / 4;
+    flex-wrap: nowrap;
+    margin: 10px var(--space-4) 10px calc(-1 * var(--space-2));
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  > alco-table,
+  > alco-loading,
+  > alco-error-state,
+  > .empty-frame {
+    grid-area: 2 / 1 / 3 / -1;
+    align-self: stretch;
+    margin: 0 var(--border-width) var(--border-width);
+    border-top: var(--border-width) solid var(--color-border);
+  }
+
+  > alco-table > div {
+    border: 0;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+
+  > .list-foot {
+    grid-area: 3 / 1 / 4 / -1;
+    display: block;
+    margin: var(--space-5) 0 0;
+    padding: 0;
+  }
+
+  // A register with a panel beside it (chart of accounts, entry lines): both under the card.
+  > .chart-layout {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-top: var(--space-4);
+  }
+}
+
+// Less room: the search and the buttons go under the states.
+@media (max-width: 1024px) {
+  #comptabilite :has(> .control-panel.alco-bench) {
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+
+    &::before {
+      grid-area: 1 / 1 / 4 / -1;
+    }
+
+    .status-tabs {
+      grid-area: 1 / 1 / 2 / -1;
+      margin: 10px var(--space-4) 0;
+    }
+
+    .search {
+      grid-area: 2 / 1;
+      margin-left: var(--space-4);
+    }
+
+    alco-filter-bar {
+      grid-area: 2 / 2;
+      margin-left: calc(-1 * var(--space-2));
+    }
+
+    [alcoPageActions] {
+      grid-area: 2 / 3;
+    }
+
+    > alco-table,
+    > alco-loading,
+    > alco-error-state,
+    > .empty-frame {
+      grid-area: 3 / 1 / 4 / -1;
+    }
+
+    > .list-foot,
+    > .chart-layout {
+      grid-area: 4 / 1 / 5 / -1;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  #comptabilite :has(> .control-panel.alco-bench) {
+    &::before {
+      grid-area: 1 / 1 / 5 / -1;
+    }
+
+    .search {
+      grid-area: 2 / 1 / 3 / -1;
+      margin-bottom: 0;
+    }
+
+    alco-filter-bar {
+      grid-area: 3 / 1;
+      margin-left: var(--space-4);
+    }
+
+    [alcoPageActions] {
+      grid-area: 3 / 2 / 4 / -1;
+      margin-left: 0;
+    }
+
+    &:not(:has(alco-filter-bar button)) [alcoPageActions] {
+      grid-area: 3 / 1 / 4 / -1;
+      margin-left: var(--space-4);
+    }
+
+    &:has([alcoPageActions]:empty):not(:has(alco-filter-bar button)) .search {
+      margin-bottom: 10px;
+    }
+
+    > alco-table,
+    > alco-loading,
+    > alco-error-state,
+    > .empty-frame {
+      grid-area: 4 / 1 / 5 / -1;
+    }
+
+    > .list-foot,
+    > .chart-layout {
+      grid-area: 5 / 1 / 6 / -1;
+    }
+  }
+}
+
+// An empty cell of a register: a dash, never a hole.
+#comptabilite tbody td:empty::after {
+  content: '—';
+}
+
+// ---- A window: as wide as the host's.
+#comptabilite {
+  .alco-dialog-backdrop {
+    backdrop-filter: none;
+  }
+
+  .alco-dialog-panel {
+    width: 620px;
+    max-width: calc(100vw - 40px);
+  }
+}

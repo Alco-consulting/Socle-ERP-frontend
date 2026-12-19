@@ -120,7 +120,7 @@
                 <span class="file-description">{{ document.description }}</span>
               }
               <span class="file-meta">
-                {{ document.created_at | date: 'dd/MM/yyyy' }} · {{ resourceLabel(document) }}
+                {{ document.created_at | alcoDate }} · {{ resourceLabel(document) }}
               </span>
             </span>
           </span>
@@ -137,7 +137,7 @@
         }}</ng-template>
         <ng-template alcoCell="size" let-document>{{ size(document.size) }}</ng-template>
         <ng-template alcoCell="created_at" let-document>
-          {{ document.created_at | date: 'dd/MM/yyyy' }}
+          {{ document.created_at | alcoDate }}
         </ng-template>
         <ng-template alcoCell="status" let-document>
           @let look = statusOf(document);

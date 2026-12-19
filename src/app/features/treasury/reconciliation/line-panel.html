@@ -115,9 +115,7 @@
                   <alco-badge [tone]="look.tone" [icon]="look.icon">
                     {{ look.label }}
                   </alco-badge>
-                  <span class="muted">
-                    Rapproché le {{ item.created_at | date: 'dd/MM/yyyy à HH:mm' }}
-                  </span>
+                  <span class="muted"> Rapproché le {{ item.created_at | alcoDate: 'time' }} </span>
                 </div>
 
                 <dl class="facts">
@@ -172,7 +170,7 @@
                   @if (item.status === 'cancelled') {
                     <div>
                       <dt>Annulé le</dt>
-                      <dd>{{ item.cancelled_at | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+                      <dd>{{ item.cancelled_at | alcoDate: 'time' }}</dd>
                     </div>
                     <div class="wide">
                       <dt>Motif de l’annulation</dt>

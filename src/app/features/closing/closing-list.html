@@ -71,7 +71,7 @@
         {{ stepLabel(run) }}
       </ng-template>
       <ng-template alcoCell="created_at" let-run>
-        {{ run.created_at | date: 'dd/MM/yyyy' }}
+        {{ run.created_at | alcoDate }}
       </ng-template>
     </alco-table>
   }

@@ -17,6 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { HOST_DRESS } from '../host/host-dress';
 import { AlcoIcon } from '../ui/icon/icon';
 
 export interface TableColumn {
@@ -24,6 +25,8 @@ export interface TableColumn {
   readonly label: string;
   /** Amounts and quantities: right aligned, tabular figures. */
   readonly numeric?: boolean;
+  /** What the cell holds, when it is drawn its own way: a document's number, a date. */
+  readonly kind?: 'code' | 'date';
   readonly sortable?: boolean;
   /** Secondary column hidden on narrow screens. */
   readonly hideBelow?: 'tablet' | 'laptop';
@@ -84,6 +87,7 @@ export class AlcoTable<T> {
 
   readonly rowActivated = output<T>();
 
+  protected readonly dress = inject(HOST_DRESS);
   private readonly cells = contentChildren(AlcoCell);
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   /** No horizontal scrolling needed: the frame clips instead, and the header can stick. */
@@ -133,6 +137,15 @@ export class AlcoTable<T> {
       }
       destroyRef.onDestroy(() => observer.disconnect());
     });
+  }
+
+  protected columnClass(column: TableColumn): string {
+    return !this.dress && column.hideBelow ? `hide-below-${column.hideBelow}` : '';
+  }
+
+  protected cellClass(column: TableColumn): string {
+    const look = column.numeric ? 'number' : column.kind;
+    return this.dress && look ? this.dress.cell[look] : this.columnClass(column);
   }
 
   protected cellValue(row: T, key: string): unknown {

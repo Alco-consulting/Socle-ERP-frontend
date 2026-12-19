@@ -1,4 +1,5 @@
 @use 'breakpoints' as bp;
+@use 'mode';
 
 // The document: its plate (what it is, its state, what is due, what to do) on the logo's
 // gradient, then its modules; edited in place as a draft (notes backend 0040, 0041).
@@ -324,24 +325,26 @@ alco-autocomplete.account {
   width: 100%;
   border-collapse: collapse;
 
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: var(--border-width) solid var(--color-border);
-    text-align: left;
-    vertical-align: middle;
-  }
+  @if not mode.$hosted {
+    th,
+    td {
+      padding: var(--space-2) var(--space-3);
+      border-bottom: var(--border-width) solid var(--color-border);
+      text-align: left;
+      vertical-align: middle;
+    }
 
-  thead th {
-    height: 38px;
-    border-bottom-color: var(--color-rule-strong);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-bold);
-    font-stretch: var(--font-stretch-narrow);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
+    thead th {
+      height: 38px;
+      border-bottom-color: var(--color-rule-strong);
+      color: var(--color-text-muted);
+      font-size: var(--font-size-caption);
+      font-weight: var(--font-weight-bold);
+      font-stretch: var(--font-stretch-narrow);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
   }
 
   .num {

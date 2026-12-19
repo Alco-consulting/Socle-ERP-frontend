@@ -1,4 +1,6 @@
 /* Shared by the accounting lists (journals, chart of accounts): the list layout of the design system. */
+@use 'mode';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -33,20 +35,24 @@
   gap: var(--space-3);
 }
 
-// An empty list: its message in the register's place, a rounded card.
-.empty-frame {
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  background: var(--color-surface);
+@if not mode.$hosted {
+  // An empty list: its message in the register's place, a rounded card.
+  .empty-frame {
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    background: var(--color-surface);
+  }
 }
 
-.code {
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
+@if not mode.$hosted {
+  .code {
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 

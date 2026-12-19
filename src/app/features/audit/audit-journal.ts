@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -7,6 +6,7 @@ import { debounceTime } from 'rxjs';
 
 import { toUserError } from '../../core/errors/user-error';
 import { requestState } from '../../core/http/request-state';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoFormField } from '../../shared/forms/form-field';
 import { AlcoInput } from '../../shared/forms/input';
 import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
@@ -29,7 +29,7 @@ import { AuditApi, AuditEvent, JOURNAL_PAGE_SIZE } from './data-access/audit-api
 @Component({
   selector: 'alco-audit-journal',
   imports: [
-    DatePipe,
+    AlcoDate,
     ReactiveFormsModule,
     RouterLink,
     AlcoButton,

@@ -196,16 +196,16 @@
   @if (current.checked_at || current.validated_at || current.declared_at || current.paid_at) {
     <p class="alco-caption dates">
       @if (current.checked_at) {
-        <span>Vérifiée le {{ current.checked_at | date: 'dd/MM/yyyy' }}</span>
+        <span>Vérifiée le {{ current.checked_at | alcoDate }}</span>
       }
       @if (current.validated_at) {
-        <span>Validée le {{ current.validated_at | date: 'dd/MM/yyyy' }}</span>
+        <span>Validée le {{ current.validated_at | alcoDate }}</span>
       }
       @if (current.declared_at) {
-        <span>Déclarée le {{ current.declared_at | date: 'dd/MM/yyyy' }}</span>
+        <span>Déclarée le {{ current.declared_at | alcoDate }}</span>
       }
       @if (current.paid_at) {
-        <span>Payée le {{ current.paid_at | date: 'dd/MM/yyyy' }}</span>
+        <span>Payée le {{ current.paid_at | alcoDate }}</span>
       }
     </p>
   }

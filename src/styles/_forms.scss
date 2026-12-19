@@ -1,5 +1,6 @@
 // Native form controls styled by the AlcoInput directive (input, textarea, select, date).
 // Global because a directive has no stylesheet of its own.
+@use 'mode';
 
 .alco-control {
   width: 100%;
@@ -64,15 +65,21 @@ textarea.alco-control {
 .alco-control--select {
   appearance: none;
   padding-right: var(--space-6);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
-    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 17px) 50%,
-    calc(100% - 12px) 50%;
-  background-size: 5px 5px;
+  background-size: mode.$chevron-size;
   background-repeat: no-repeat;
   cursor: pointer;
+
+  @if mode.$hosted {
+    background-image: var(--control-chevron);
+    background-position: right 11px center;
+  } @else {
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+      linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+    background-position:
+      calc(100% - 17px) 50%,
+      calc(100% - 12px) 50%;
+  }
 }
 
 // A field of an editable grid (Odoo's lines): no frame of its own, its row is one band; the
@@ -88,7 +95,7 @@ textarea.alco-control {
 
 tr:hover .alco-control--quiet,
 tr:focus-within .alco-control--quiet {
-  background-size: 5px 5px;
+  background-size: mode.$chevron-size;
 }
 
 @media (hover: hover) and (min-width: 768px) {
@@ -116,7 +123,7 @@ tr:focus-within .alco-control--quiet {
     border-color: var(--color-border-strong);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
-    background-size: 5px 5px;
+    background-size: mode.$chevron-size;
   }
 
   .alco-control--quiet[aria-invalid='true'] {
@@ -254,24 +261,27 @@ input[type='date'].alco-control {
 }
 
 // A sheet edited in place, as Odoo's (the invoice): the fields underlined, framed once focused.
-.alco-controls-underlined .alco-control:not(textarea) {
-  border-color: transparent;
-  border-bottom-color: var(--color-border-strong);
-  border-radius: 0;
-  background-color: transparent;
-  box-shadow: none;
+// In another application they keep their frame, as every field of its own.
+@if not mode.$hosted {
+  .alco-controls-underlined .alco-control:not(textarea) {
+    border-color: transparent;
+    border-bottom-color: var(--color-border-strong);
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
 
-  &:hover {
-    border-bottom-color: var(--color-text-subtle);
-  }
+    &:hover {
+      border-bottom-color: var(--color-text-subtle);
+    }
 
-  &:focus-visible {
-    border-color: var(--color-focus-ring);
-    border-radius: var(--radius-sm);
-  }
+    &:focus-visible {
+      border-color: var(--color-focus-ring);
+      border-radius: var(--radius-sm);
+    }
 
-  &[aria-invalid='true'] {
-    border-bottom-color: var(--color-danger);
+    &[aria-invalid='true'] {
+      border-bottom-color: var(--color-danger);
+    }
   }
 }
 

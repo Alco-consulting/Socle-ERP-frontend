@@ -247,15 +247,15 @@
     }
 
     <p class="dates alco-caption">
-      Créée le {{ entry.created_at | date: 'dd/MM/yyyy à HH:mm' }}
+      Créée le {{ entry.created_at | alcoDate: 'time' }}
       @if (entry.submitted_at) {
-        · soumise le {{ entry.submitted_at | date: 'dd/MM/yyyy à HH:mm' }}
+        · soumise le {{ entry.submitted_at | alcoDate: 'time' }}
       }
       @if (entry.validated_at) {
-        · validée le {{ entry.validated_at | date: 'dd/MM/yyyy à HH:mm' }}
+        · validée le {{ entry.validated_at | alcoDate: 'time' }}
       }
       @if (entry.locked_at) {
-        · verrouillée le {{ entry.locked_at | date: 'dd/MM/yyyy à HH:mm' }}
+        · verrouillée le {{ entry.locked_at | alcoDate: 'time' }}
       }
     </p>
   </div>

@@ -11,7 +11,7 @@ import { applicationRoute } from './placeholder-routes';
  * Screens built by the prototype, per application; every other screen is a placeholder.
  * `demo: true`: fictitious data, said by the demonstration strip (prototype-banner.ts).
  */
-const SCREENS: Readonly<Record<string, Routes>> = {
+export const SCREENS: Readonly<Record<string, Routes>> = {
   // Real screens (Modules 4 and 5, V2.1 dashboard), on the API; Clients, Fournisseurs and
   // Comptabilité › Contacts are the Contacts application's lists (records stay in Contacts).
   accounting: [

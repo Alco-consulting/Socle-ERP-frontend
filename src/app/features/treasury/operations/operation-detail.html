@@ -188,19 +188,19 @@
         @if (operation.confirmed_at) {
           <div>
             <dt>Confirmée le</dt>
-            <dd>{{ operation.confirmed_at | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+            <dd>{{ operation.confirmed_at | alcoDate: 'time' }}</dd>
           </div>
         }
         @if (operation.accounted_at) {
           <div>
             <dt>Comptabilisée le</dt>
-            <dd>{{ operation.accounted_at | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+            <dd>{{ operation.accounted_at | alcoDate: 'time' }}</dd>
           </div>
         }
         @if (operation.cancelled_at) {
           <div>
             <dt>Annulée le</dt>
-            <dd>{{ operation.cancelled_at | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+            <dd>{{ operation.cancelled_at | alcoDate: 'time' }}</dd>
           </div>
         }
       </dl>

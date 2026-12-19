@@ -107,10 +107,10 @@
             <dt>Valeur de l’immobilisation</dt>
             <dd class="amount">{{ current.gross_value | alcoAmount: places() }}</dd>
             <dt>Date</dt>
-            <dd>{{ current.acquisition_date | date: 'dd/MM/yyyy' }}</dd>
+            <dd>{{ current.acquisition_date | alcoDate }}</dd>
             <dt>Mise en service</dt>
             <dd>
-              {{ current.commissioning_date ?? current.acquisition_date | date: 'dd/MM/yyyy' }}
+              {{ current.commissioning_date ?? current.acquisition_date | alcoDate }}
             </dd>
             @if (current.partner) {
               <dt>Fournisseur</dt>
@@ -118,7 +118,7 @@
             }
             @if (current.disposal_date) {
               <dt>Cédée le</dt>
-              <dd>{{ current.disposal_date | date: 'dd/MM/yyyy' }}</dd>
+              <dd>{{ current.disposal_date | alcoDate }}</dd>
             }
           </dl>
         </section>
@@ -204,7 +204,7 @@
             <tbody>
               @for (row of board(); track row.date) {
                 <tr>
-                  <td>{{ row.date | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ row.date | alcoDate }}</td>
                   <td class="hide-below-tablet">{{ current.name }} : Amortissement</td>
                   <td class="num">{{ row.amount | alcoAmount: places() }}</td>
                   <td class="num hide-below-tablet">
@@ -245,7 +245,7 @@
             </thead>
             <tbody>
               <tr>
-                <td>{{ line.entry_date | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ line.entry_date | alcoDate }}</td>
                 <td>
                   <a [routerLink]="[accounting, 'ecritures', line.entry]">{{
                     line.entry_number

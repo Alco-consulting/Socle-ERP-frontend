@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +28,7 @@ import { NavigationService } from '../../../core/navigation/navigation.service';
 import { BreadcrumbService } from '../../../core/navigation/route-trail';
 import { SessionStore } from '../../../core/session/session.store';
 import { AlcoAmountPipe } from '../../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../../shared/tables/table';
 import { AlcoBadge } from '../../../shared/ui/badge/badge';
 import { AlcoButton } from '../../../shared/ui/button/button';
@@ -154,7 +154,7 @@ const DETAIL_WORDS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'alco-entry-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoBadge,

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,6 +19,7 @@ import { APP_ROOT } from '../../../core/navigation/applications';
 import { BreadcrumbService } from '../../../core/navigation/route-trail';
 import { SessionStore } from '../../../core/session/session.store';
 import { AlcoAmountPipe } from '../../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../../shared/tables/table';
 import { AlcoBadge } from '../../../shared/ui/badge/badge';
 import { AlcoButton } from '../../../shared/ui/button/button';
@@ -56,7 +56,7 @@ const TREASURY = `${APP_ROOT}/comptabilite/tresorerie`;
 @Component({
   selector: 'alco-treasury-transfer-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoBadge,

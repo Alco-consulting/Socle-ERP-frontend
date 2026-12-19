@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +16,7 @@ import { requestState } from '../../core/http/request-state';
 import { APP_ROOT } from '../../core/navigation/applications';
 import { BreadcrumbService } from '../../core/navigation/route-trail';
 import { SessionStore } from '../../core/session/session.store';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoInput } from '../../shared/forms/input';
 import { AlcoAmountPipe } from '../../shared/pipes/amount.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
@@ -51,7 +51,7 @@ const EDITABLE = new Set(['draft', 'checked']);
 @Component({
   selector: 'alco-declaration-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     ReactiveFormsModule,
     RouterLink,
     AlcoAmountPipe,

@@ -17,6 +17,7 @@ import { toUserError } from '../../../core/errors/user-error';
 import { requestState } from '../../../core/http/request-state';
 import { APP_ROOT } from '../../../core/navigation/applications';
 import { SessionStore } from '../../../core/session/session.store';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoInput } from '../../../shared/forms/input';
 import { AlcoAmountPipe } from '../../../shared/pipes/amount.pipe';
 import { AlcoButton } from '../../../shared/ui/button/button';
@@ -65,6 +66,7 @@ const ERRORS = {
 @Component({
   selector: 'alco-revaluation-page',
   imports: [
+    AlcoDate,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,

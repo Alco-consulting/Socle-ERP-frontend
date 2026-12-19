@@ -155,8 +155,8 @@
     }
 
     <p class="dates alco-caption">
-      Créé le {{ journal.created_at | date: 'dd/MM/yyyy à HH:mm' }} · modifié le
-      {{ journal.updated_at | date: 'dd/MM/yyyy à HH:mm' }}
+      Créé le {{ journal.created_at | alcoDate: 'time' }} · modifié le
+      {{ journal.updated_at | alcoDate: 'time' }}
     </p>
   </div>
 } @else {

@@ -1,0 +1,50 @@
+// The screens in another application's page (backend note 0083): its own stylesheet always wins.
+@use 'sass:meta';
+@use '@angular/cdk/overlay-prebuilt.css';
+@use 'tokens';
+
+:where(#comptabilite) {
+  @include tokens.light-theme;
+  @include tokens.hosted;
+
+  @media (max-width: 767.98px) {
+    --font-size-control: 1rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @include tokens.reduced-motion;
+  }
+
+  // The little of the page's reset the screens count on.
+  alco-root {
+    display: block;
+  }
+
+  :where(ul[role='list'], ol[role='list']) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :where(dl, dd, figure) {
+    margin: 0;
+  }
+
+  :where(img, svg) {
+    display: block;
+  }
+
+  :where(button, input, select, textarea) {
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  @include meta.load-css('helpers');
+  @include meta.load-css('forms');
+  @include meta.load-css('lists');
+  @include meta.load-css('overlays');
+}
+
+@include meta.load-css('screens');

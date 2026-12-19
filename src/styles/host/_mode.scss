@@ -1,0 +1,5 @@
+// The screens inside another application: its own stylesheet draws the shared bricks.
+$hosted: true;
+
+// A select's chevron: the host's own picture (`--control-chevron`).
+$chevron-size: 12px 12px;

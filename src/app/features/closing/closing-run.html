@@ -143,7 +143,7 @@
         @for (item of current.reopenings; track item.public_id) {
           <li>
             <span class="reopening-what">{{ reopeningText(item) }}</span>
-            <span class="alco-caption">{{ item.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span class="alco-caption">{{ item.created_at | alcoDate: 'stamp' }}</span>
             <span class="reopening-reason">Motif : {{ item.reason }}</span>
           </li>
         }

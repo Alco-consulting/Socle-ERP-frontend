@@ -33,7 +33,7 @@
             ],
             "styles": ["src/styles.scss"],
             "stylePreprocessorOptions": {
-              "includePaths": ["src/styles"]
+              "includePaths": ["src/styles/standalone", "src/styles"]
             }
           },
           "configurations": {
@@ -73,6 +73,23 @@
                   "with": "src/environments/environment.testing.ts"
                 }
               ]
+            },
+            "host": {
+              "browser": "src/main.host.ts",
+              "index": false,
+              "tsConfig": "tsconfig.host.json",
+              "outputPath": { "base": "dist/host", "browser": "" },
+              "assets": [],
+              "styles": [{ "input": "src/styles.host.scss", "bundleName": "comptabilite" }],
+              "stylePreprocessorOptions": {
+                "includePaths": ["src/styles/host", "src/styles"]
+              },
+              "outputHashing": "none",
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": false
+              }
             }
           },
           "defaultConfiguration": "production"

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +18,7 @@ import { requestState } from '../../../core/http/request-state';
 import { BreadcrumbService } from '../../../core/navigation/route-trail';
 import { SessionStore } from '../../../core/session/session.store';
 import { AlcoAmountPipe } from '../../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoBadge } from '../../../shared/ui/badge/badge';
 import { AlcoButton } from '../../../shared/ui/button/button';
 import { AlcoConfirmService } from '../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -52,7 +52,7 @@ import { TreasuryApi } from '../../treasury/data-access/treasury-api';
 @Component({
   selector: 'alco-journal-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoBadge,

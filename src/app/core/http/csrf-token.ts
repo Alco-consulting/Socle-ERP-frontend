@@ -31,6 +31,8 @@ export function readCookie(document: Document, name: string): string | null {
  */
 @Injectable({ providedIn: 'root' })
 export class CsrfToken {
+  /** The header the server reads the token in. */
+  readonly header: string = CSRF_HEADER;
   private readonly document = inject(DOCUMENT);
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiConfig);

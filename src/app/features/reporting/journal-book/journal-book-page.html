@@ -40,10 +40,7 @@
   <!-- Printed only: the company and the period, on the first page. -->
   <header class="print-head alco-print-only">
     <strong>{{ company()?.legalName || company()?.name }}</strong>
-    <span
-      >Livre-journal du {{ period().from | date: 'dd/MM/yyyy' }} au
-      {{ period().to | date: 'dd/MM/yyyy' }}</span
-    >
+    <span>Livre-journal du {{ period().from | alcoDate }} au {{ period().to | alcoDate }}</span>
     <span>Montants en {{ currency() }}</span>
   </header>
 
@@ -68,7 +65,7 @@
         @for (entry of entries(); track entry.public_id) {
           <tbody class="entry">
             <tr class="entry-head">
-              <td class="col-date">{{ entry.entry_date | date: 'dd/MM/yyyy' }}</td>
+              <td class="col-date">{{ entry.entry_date | alcoDate }}</td>
               <td colspan="5">
                 <a [routerLink]="[entriesUrl, entry.public_id]" class="number">{{
                   entry.entry_number

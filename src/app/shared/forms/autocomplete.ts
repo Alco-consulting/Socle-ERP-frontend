@@ -51,7 +51,7 @@ let nextId = 0;
   selector: 'alco-autocomplete',
   imports: [CdkConnectedOverlay, CdkOverlayOrigin],
   template: `
-    <div class="field" cdkOverlayOrigin #origin="cdkOverlayOrigin">
+    <div class="combo" cdkOverlayOrigin #origin="cdkOverlayOrigin">
       <input
         #input
         class="alco-control alco-control--select"
@@ -127,7 +127,7 @@ let nextId = 0;
       display: block;
       min-width: 0;
     }
-    .field {
+    .combo {
       width: 100%;
     }
     .panel {

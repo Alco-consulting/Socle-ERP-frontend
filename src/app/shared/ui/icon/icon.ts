@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { HOST_DRESS } from '../../host/host-dress';
 import { ICONS, IconName } from './icons';
 
 /**
@@ -13,7 +14,7 @@ import { ICONS, IconName } from './icons';
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.75"
+      [attr.stroke-width]="stroke()"
       stroke-linecap="round"
       stroke-linejoin="round"
       [attr.width]="size()"
@@ -42,5 +43,7 @@ export class AlcoIcon {
   readonly size = input<number>(20);
   readonly label = input<string>('');
 
+  private readonly hosted = inject(HOST_DRESS) !== null;
+  protected readonly stroke = computed(() => (this.hosted ? (this.size() >= 24 ? 1.6 : 2) : 1.75));
   protected readonly paths = computed(() => ICONS[this.name()]);
 }

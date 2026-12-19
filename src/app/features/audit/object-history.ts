@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +9,7 @@ import {
 } from '@angular/core';
 
 import { requestState } from '../../core/http/request-state';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoErrorState } from '../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../shared/ui/loading/loading';
 import { AuditApi, AuditEvent } from './data-access/audit-api';
@@ -63,7 +63,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, string>> = {
  */
 @Component({
   selector: 'alco-object-history',
-  imports: [DatePipe, AlcoErrorState, AlcoLoading],
+  imports: [AlcoDate, AlcoErrorState, AlcoLoading],
   template: `
     <h2 [id]="titleId()" class="alco-section-title">Historique</h2>
     @switch (history.status()) {
@@ -91,7 +91,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, string>> = {
               <li>
                 <span class="action">{{ actionLabel(event) }}</span>
                 <span class="meta">
-                  le {{ event.occurred_at | date: 'dd/MM/yyyy à HH:mm' }} ·
+                  le {{ event.occurred_at | alcoDate: 'time' }} ·
                   {{ event.user?.email ?? 'Système' }}
                 </span>
               </li>

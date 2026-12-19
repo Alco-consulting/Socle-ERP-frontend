@@ -94,12 +94,12 @@
       </div>
       <div>
         <dt>Déblocage</dt>
-        <dd>{{ current.start_date | date: 'dd/MM/yyyy' }}</dd>
+        <dd>{{ current.start_date | alcoDate }}</dd>
       </div>
       <div>
         <dt>Fin</dt>
         <dd>
-          {{ current.maturity_date ? (current.maturity_date | date: 'dd/MM/yyyy') : '—' }}
+          {{ current.maturity_date ? (current.maturity_date | alcoDate) : '—' }}
         </dd>
       </div>
       @if (current.status !== 'draft') {
@@ -128,7 +128,7 @@
     } @else {
       <alco-table caption="Échéancier" [columns]="columns" [rows]="lines()" [rowId]="lineId">
         <ng-template alcoCell="sequence" let-line>{{ line.sequence }}</ng-template>
-        <ng-template alcoCell="due" let-line>{{ line.due_date | date: 'dd/MM/yyyy' }}</ng-template>
+        <ng-template alcoCell="due" let-line>{{ line.due_date | alcoDate }}</ng-template>
         <ng-template alcoCell="principal" let-line>{{
           line.principal | alcoAmount: places()
         }}</ng-template>

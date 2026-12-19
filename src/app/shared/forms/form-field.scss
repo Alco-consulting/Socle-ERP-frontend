@@ -1,3 +1,5 @@
+@use 'mode';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -33,4 +35,17 @@
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
   color: var(--color-danger-text);
+}
+
+// Les libellés de l'application d'accueil.
+@if mode.$hosted {
+  :host {
+    gap: 6px;
+  }
+
+  .label {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-semibold);
+  }
 }

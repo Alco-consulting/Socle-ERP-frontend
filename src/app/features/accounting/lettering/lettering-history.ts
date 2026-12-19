@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toUserError } from '../../../core/errors/user-error';
 import { requestState } from '../../../core/http/request-state';
 import { AlcoAmountPipe } from '../../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../../shared/tables/table';
 import { AlcoBadge } from '../../../shared/ui/badge/badge';
 import { AlcoButton } from '../../../shared/ui/button/button';
@@ -33,7 +33,7 @@ import { LetteringScope } from './lettering-scope';
 @Component({
   selector: 'alco-lettering-history',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoBadge,

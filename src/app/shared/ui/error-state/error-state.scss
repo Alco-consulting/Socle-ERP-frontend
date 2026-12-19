@@ -1,3 +1,5 @@
+@use 'mode';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -96,5 +98,18 @@
   .error-help {
     background: var(--color-surface);
     color: var(--color-text);
+  }
+}
+
+@if mode.$hosted {
+  :host(.error-state--inline) {
+    padding: 10px 14px;
+    border-color: var(--color-danger);
+    font-size: var(--font-size-subtitle);
+
+    .error-title {
+      color: inherit;
+      font-size: inherit;
+    }
   }
 }

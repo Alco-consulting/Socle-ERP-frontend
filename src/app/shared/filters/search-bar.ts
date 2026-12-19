@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
 
+import { HOST_DRESS } from '../host/host-dress';
 import { AlcoIcon } from '../ui/icon/icon';
 import { IconName } from '../ui/icon/icons';
 
@@ -41,6 +42,7 @@ export class AlcoSearchBar {
   readonly submitted = output<string>();
 
   protected readonly icons = FACET_ICONS;
+  protected readonly dress = inject(HOST_DRESS);
 
   protected onInput(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);

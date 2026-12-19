@@ -7,7 +7,7 @@ import { SessionStore } from '../session/session.store';
 import { ApiConfig } from './api-config';
 import { isApiErrorEnvelope, toApiError } from './api-error';
 import { AuthFailures } from './auth-failures';
-import { CSRF_HEADER, CsrfToken } from './csrf-token';
+import { CsrfToken } from './csrf-token';
 import {
   CSRF_RETRY,
   REQUEST_TIMEOUT,
@@ -125,7 +125,7 @@ export const csrfInterceptor: HttpInterceptorFn = (request, next) => {
   }
   const csrf = inject(CsrfToken);
   const withToken = (target: HttpRequest<unknown>, token: string | null) =>
-    token ? target.clone({ setHeaders: { [CSRF_HEADER]: token } }) : target;
+    token ? target.clone({ setHeaders: { [csrf.header]: token } }) : target;
 
   return csrf.token().pipe(
     switchMap((token) => next(withToken(request, token))),

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +16,7 @@ import { requestState } from '../../core/http/request-state';
 import { BreadcrumbService } from '../../core/navigation/route-trail';
 import { SessionStore } from '../../core/session/session.store';
 import { AlcoAmountPipe } from '../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { subtractDecimals as subtract } from '../../shared/utils/decimal';
 import { AlcoButton } from '../../shared/ui/button/button';
 import { AlcoConfirmService } from '../../shared/ui/confirm-dialog/confirm-dialog';
@@ -44,7 +44,7 @@ const STEPS: readonly WorkflowStep[] = [
 @Component({
   selector: 'alco-asset-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoButton,

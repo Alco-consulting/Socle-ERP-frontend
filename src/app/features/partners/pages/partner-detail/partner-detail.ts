@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,6 +19,7 @@ import { APP_ROOT } from '../../../../core/navigation/applications';
 import { NavigationService } from '../../../../core/navigation/navigation.service';
 import { BreadcrumbService } from '../../../../core/navigation/route-trail';
 import { SessionStore } from '../../../../core/session/session.store';
+import { AlcoDate } from '../../../../shared/pipes/date.pipe';
 import { AlcoBadge } from '../../../../shared/ui/badge/badge';
 import { AlcoButton } from '../../../../shared/ui/button/button';
 import { AlcoConfirmService } from '../../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -52,7 +52,7 @@ import { PARTNER_ERRORS, PARTNER_STATUS, roleLabel } from '../../partner-present
 @Component({
   selector: 'alco-partner-detail',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoBadge,
     AlcoButton,

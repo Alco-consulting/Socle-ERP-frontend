@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 
+import { HOST_DRESS } from '../../host/host-dress';
 import { AlcoIcon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -12,13 +13,13 @@ import { IconName } from '../icon/icons';
   imports: [AlcoIcon],
   template: `
     @if (title()) {
-      <header class="card-header">
+      <header [class]="look?.head ?? 'card-header'">
         <div class="card-heading">
-          @if (icon(); as name) {
+          @if (!look && icon(); as name) {
             <span class="card-icon"><alco-icon [name]="name" [size]="18" /></span>
           }
           <div>
-            <h2 class="alco-section-title" [id]="titleId">{{ title() }}</h2>
+            <h2 [class]="look?.title ?? 'alco-section-title'" [id]="titleId">{{ title() }}</h2>
             @if (subtitle()) {
               <p class="alco-caption">{{ subtitle() }}</p>
             }
@@ -27,7 +28,7 @@ import { IconName } from '../icon/icons';
         <ng-content select="[alcoCardActions]" />
       </header>
     }
-    <div class="card-body" [class.card-body--flush]="flush()">
+    <div [class]="bodyClass()">
       <ng-content />
     </div>
     <ng-content select="[alcoCardFooter]" />
@@ -36,6 +37,7 @@ import { IconName } from '../icon/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
+    '[class]': "look?.frame ?? ''",
     '[attr.aria-labelledby]': 'title() ? titleId : null',
   },
 })
@@ -49,4 +51,12 @@ export class AlcoCard {
   readonly flush = input(false);
 
   protected readonly titleId = `alco-card-${AlcoCard.nextId++}`;
+  protected readonly look = inject(HOST_DRESS)?.card;
+
+  protected bodyClass(): string {
+    if (this.look) {
+      return this.flush() ? this.look.flush : this.look.body;
+    }
+    return this.flush() ? 'card-body card-body--flush' : 'card-body';
+  }
 }

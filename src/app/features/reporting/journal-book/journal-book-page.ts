@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +18,7 @@ import { requestState } from '../../../core/http/request-state';
 import { APP_ROOT } from '../../../core/navigation/applications';
 import { SessionStore } from '../../../core/session/session.store';
 import { AlcoAmountPipe } from '../../../shared/pipes/amount.pipe';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoButton } from '../../../shared/ui/button/button';
 import { AlcoErrorState } from '../../../shared/ui/error-state/error-state';
 import { AlcoLoading } from '../../../shared/ui/loading/loading';
@@ -49,7 +49,7 @@ import {
 @Component({
   selector: 'alco-journal-book-page',
   imports: [
-    DatePipe,
+    AlcoDate,
     RouterLink,
     AlcoAmountPipe,
     AlcoButton,

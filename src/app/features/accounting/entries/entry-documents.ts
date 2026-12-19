@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +16,7 @@ import { UserError, toUserError } from '../../../core/errors/user-error';
 import { toApiError } from '../../../core/http/api-error';
 import { requestState } from '../../../core/http/request-state';
 import { SessionStore } from '../../../core/session/session.store';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoButton } from '../../../shared/ui/button/button';
 import { AlcoErrorState } from '../../../shared/ui/error-state/error-state';
 import { AlcoIcon } from '../../../shared/ui/icon/icon';
@@ -37,7 +37,7 @@ export const ENTRY_RESOURCE_TYPE = 'accounting.entry';
  */
 @Component({
   selector: 'alco-entry-documents',
-  imports: [DatePipe, AlcoButton, AlcoErrorState, AlcoIcon, AlcoLoading],
+  imports: [AlcoDate, AlcoButton, AlcoErrorState, AlcoIcon, AlcoLoading],
   template: `
     <div class="head">
       <h2 id="documents-title" class="alco-section-title">Pièces justificatives</h2>
@@ -104,7 +104,7 @@ export const ENTRY_RESOURCE_TYPE = 'accounting.entry';
                 <span class="name">{{ document.original_name }}</span>
                 <span class="meta">
                   {{ size(document.size) }} · ajoutée le
-                  {{ document.created_at | date: 'dd/MM/yyyy' }}
+                  {{ document.created_at | alcoDate }}
                 </span>
                 @if (canDownload()) {
                   <button

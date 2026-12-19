@@ -51,7 +51,7 @@
           <a class="code mono" [routerLink]="lettering.public_id">{{ lettering.reference }}</a>
         </ng-template>
         <ng-template alcoCell="date" let-lettering>
-          {{ lettering.created_at | date: 'dd/MM/yyyy' }}
+          {{ lettering.created_at | alcoDate }}
         </ng-template>
         <ng-template alcoCell="subject" let-lettering>
           <span class="mono">{{ lettering.account.code }}</span>

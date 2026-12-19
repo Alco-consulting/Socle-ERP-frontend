@@ -1,12 +1,12 @@
 <div
   #frame
-  class="scroll"
+  [class]="dress?.tableFrame ?? 'scroll'"
   [class.scroll--fits]="fits()"
   tabindex="0"
   role="region"
   [attr.aria-label]="caption()"
 >
-  <table>
+  <table [class]="dress?.table ?? ''">
     <caption class="alco-sr-only">
       {{
         caption()
@@ -29,7 +29,7 @@
           <th
             scope="col"
             [class.num]="column.numeric"
-            [class]="column.hideBelow ? 'hide-below-' + column.hideBelow : ''"
+            [class]="columnClass(column)"
             [style.width]="column.width ?? null"
             [attr.aria-sort]="ariaSort(column)"
           >
@@ -95,10 +95,7 @@
                 </td>
               }
               @for (column of columns(); track column.key) {
-                <td
-                  [class.num]="column.numeric"
-                  [class]="column.hideBelow ? 'hide-below-' + column.hideBelow : ''"
-                >
+                <td [class.num]="column.numeric" [class]="cellClass(column)">
                   @if (cellTemplates().get(column.key); as template) {
                     <ng-container *ngTemplateOutlet="template; context: { $implicit: row }" />
                   } @else {
@@ -119,10 +116,7 @@
             <td></td>
           }
           @for (column of columns(); track column.key; let first = $first) {
-            <td
-              [class.num]="column.numeric"
-              [class]="column.hideBelow ? 'hide-below-' + column.hideBelow : ''"
-            >
+            <td [class.num]="column.numeric" [class]="cellClass(column)">
               @if (first && !totalRow[column.key]) {
                 {{ totalsLabel() }}
               } @else {

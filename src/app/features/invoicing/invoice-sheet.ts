@@ -1,4 +1,4 @@
-import { DatePipe, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,6 +24,8 @@ import { requestState } from '../../core/http/request-state';
 import { BreadcrumbService } from '../../core/navigation/route-trail';
 import { UnsavedChangesService } from '../../core/navigation/unsaved-changes';
 import { SessionStore } from '../../core/session/session.store';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
+import { HOST_DRESS } from '../../shared/host/host-dress';
 import {
   AlcoAutocomplete,
   AutocompleteOption,
@@ -133,7 +135,7 @@ const STALE = new Set(['invoicing_invoice_not_draft', 'invoicing_invoice_not_pos
 @Component({
   selector: 'alco-invoice-sheet',
   imports: [
-    DatePipe,
+    AlcoDate,
     ReactiveFormsModule,
     RouterLink,
     AlcoAmountPipe,
@@ -173,6 +175,11 @@ export class InvoiceSheetPage {
   private readonly assetsApi = inject(AssetsApi);
   private readonly partnersApi = inject(PartnersApi);
   private readonly locale = inject(LOCALE_ID);
+  /** The classes and date format of the application these screens live in, if any. */
+  protected readonly dress = inject(HOST_DRESS);
+  protected readonly linkClass = this.dress
+    ? `${this.dress.button.ghost} ${this.dress.smallButton}`
+    : 'link';
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly year = String(new Date().getFullYear());
@@ -540,7 +547,15 @@ export class InvoiceSheetPage {
 
   /** « 10 oct. » this year, « 10 oct. 2025 » before, as in Odoo. */
   protected shortDate(value: string): string {
-    return formatDate(value, value.startsWith(this.year) ? 'd MMM' : 'd MMM y', this.locale);
+    const usual = value.startsWith(this.year) ? 'd MMM' : 'd MMM y';
+    return formatDate(value, this.dress?.date ?? usual, this.locale);
+  }
+
+  protected ribbonClass(tone: string): string {
+    const badges = this.dress?.badge;
+    return badges
+      ? badges[tone === 'paid' ? 'success' : tone === 'partial' ? 'info' : 'neutral']
+      : `ribbon ${tone}`;
   }
 
   protected productOf(index: number): Product | undefined {

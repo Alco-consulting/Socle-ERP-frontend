@@ -13,42 +13,7 @@ import {
   menuLinks,
   splitAppUrl,
 } from './applications';
-
-/** A condition on every URL under `path` (relative to its application). */
-interface Gate {
-  readonly path: string;
-  readonly permission?: string;
-  readonly feature?: string;
-}
-
-function gatesOf(nav: readonly AppNavEntry[], prefix = ''): Gate[] {
-  const join = (path: string) => (prefix ? `${prefix}/${path}` : path);
-  return nav.flatMap((entry): Gate[] => {
-    if (!entry.children) {
-      return entry.path !== undefined
-        ? [{ path: join(entry.path), permission: entry.permission }]
-        : [];
-    }
-    return entry.children
-      .filter((child) => !child.unavailable)
-      .flatMap((child) => [
-        { path: join(child.path), permission: entry.permission },
-        { path: join(child.path), permission: child.permission },
-      ]);
-  });
-}
-
-function gatesOfApplication(app: AlcoApplication): Gate[] {
-  return [
-    ...gatesOf(app.nav),
-    // Les écrans hors menu gardent leurs droits.
-    ...(app.offMenu ?? []).map((link) => ({ path: link.path, permission: link.permission })),
-    ...(app.sections ?? []).flatMap((section) => [
-      { path: section.path, permission: section.permission, feature: section.feature },
-      ...gatesOf(section.nav, section.path),
-    ]),
-  ];
-}
+import { gatesOfApplication, gatesOn } from './gates';
 
 const GATES = new Map(APPLICATIONS.map((app) => [app.id, gatesOfApplication(app)]));
 
@@ -88,13 +53,11 @@ export class NavigationService {
 
   /** Whether a screen of `app` (path relative to the application) may be opened. */
   canOpenPath(app: AlcoApplication, path: string): boolean {
-    return (GATES.get(app.id) ?? [])
-      .filter((gate) => path === gate.path || path.startsWith(`${gate.path}/`))
-      .every(
-        (gate) =>
-          (!gate.permission || this.session.can(gate.permission)) &&
-          (!gate.feature || this.session.uses(gate.feature)),
-      );
+    return gatesOn(GATES.get(app.id) ?? [], path).every(
+      (gate) =>
+        (!gate.permission || this.session.can(gate.permission)) &&
+        (!gate.feature || this.session.uses(gate.feature)),
+    );
   }
 
   /** Whether an absolute URL may be opened (used by the route guard). */

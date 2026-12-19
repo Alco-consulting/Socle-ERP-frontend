@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { HOST_DRESS } from '../../host/host-dress';
 import { AlcoIcon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -21,7 +22,7 @@ export type ButtonSize = 'md' | 'sm';
     @if (loading()) {
       <span class="spinner" aria-hidden="true"></span>
     } @else if (icon()) {
-      <alco-icon [name]="icon()!" [size]="size() === 'sm' ? 16 : 18" />
+      <alco-icon [name]="icon()!" [size]="iconSize()" />
     }
     @if (loading() && loadingLabel()) {
       <span>{{ loadingLabel() }}</span>
@@ -57,11 +58,20 @@ export class AlcoButton {
   readonly loadingLabel = input('');
   readonly disabled = input(false);
 
+  private readonly dress = inject(HOST_DRESS);
+  protected readonly iconSize = computed(() => (this.dress ? 14 : this.size() === 'sm' ? 16 : 18));
   protected readonly isDisabled = computed(() => this.disabled() || this.loading());
-  protected readonly classes = computed(
-    () =>
+  protected readonly classes = computed(() => {
+    const dress = this.dress;
+    if (dress) {
+      return this.iconOnly()
+        ? dress.iconButton
+        : dress.button[this.variant()] + (this.size() === 'sm' ? ` ${dress.smallButton}` : '');
+    }
+    return (
       `alco-button alco-button--${this.variant()} alco-button--${this.size()}` +
       (this.iconOnly() ? ' alco-button--icon-only' : '') +
-      (this.truncate() ? ' alco-button--truncate' : ''),
-  );
+      (this.truncate() ? ' alco-button--truncate' : '')
+    );
+  });
 }

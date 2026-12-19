@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +17,7 @@ import { toApiError } from '../../../core/http/api-error';
 import { requestState } from '../../../core/http/request-state';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { SessionStore } from '../../../core/session/session.store';
+import { AlcoDate } from '../../../shared/pipes/date.pipe';
 import { AlcoFilterBar } from '../../../shared/filters/filter-bar';
 import { AlcoStatusTabs, StatusTab } from '../../../shared/filters/status-tabs';
 import { AlcoSearchBar, SearchFacet } from '../../../shared/filters/search-bar';
@@ -56,7 +56,7 @@ const STATUSES: readonly ListedStatus[] = ['active', 'replaced', 'deleted'];
 @Component({
   selector: 'alco-document-list',
   imports: [
-    DatePipe,
+    AlcoDate,
     ReactiveFormsModule,
     RouterLink,
     AlcoBadge,

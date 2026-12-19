@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,6 +14,7 @@ import { toUserError } from '../../core/errors/user-error';
 import { requestState } from '../../core/http/request-state';
 import { BreadcrumbService } from '../../core/navigation/route-trail';
 import { SessionStore } from '../../core/session/session.store';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
 import { AlcoCell, AlcoTable, TableColumn } from '../../shared/tables/table';
 import { AlcoBadge } from '../../shared/ui/badge/badge';
 import { AlcoButton } from '../../shared/ui/button/button';
@@ -60,7 +60,7 @@ const PERMISSIONS: Readonly<Partial<Record<StepCode, string>>> = {
 @Component({
   selector: 'alco-closing-run',
   imports: [
-    DatePipe,
+    AlcoDate,
     AlcoBadge,
     AlcoButton,
     AlcoCard,

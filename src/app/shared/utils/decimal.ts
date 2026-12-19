@@ -5,7 +5,12 @@
  */
 
 const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
-const NARROW_NO_BREAK_SPACE = ' ';
+let thousands = ' ';
+
+/** L'espace entre les milliers d'une application d'accueil (fine par défaut). */
+export function separateThousandsWith(space: string): void {
+  thousands = space;
+}
 
 export function isDecimalString(value: string): boolean {
   return DECIMAL_PATTERN.test(value);
@@ -21,9 +26,7 @@ export function formatDecimal(value: string, decimals: number): string {
   }
   const negative = value.startsWith('-');
   const [integerPart, fractionPart = ''] = (negative ? value.slice(1) : value).split('.');
-  const grouped = integerPart
-    .replace(/^0+(?=\d)/, '')
-    .replace(/\B(?=(\d{3})+(?!\d))/g, NARROW_NO_BREAK_SPACE);
+  const grouped = integerPart.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
   const fraction = fractionPart.padEnd(decimals, '0');
   const isZero = /^0*$/.test(integerPart + fractionPart);
   const sign = negative && !isZero ? '-' : '';

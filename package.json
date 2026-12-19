@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "node --require ./scripts/angular-context-leak.cjs node_modules/@angular/cli/bin/ng.js build",
+    "build:host": "node scripts/host-build.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "node --require ./scripts/angular-context-leak.cjs node_modules/@angular/cli/bin/ng.js test --watch=false",
     "lint": "eslint . && stylelint \"src/**/*.scss\" && node scripts/stylelint-inline.mjs && prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\"",

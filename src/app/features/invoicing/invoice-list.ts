@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,6 +15,8 @@ import { Subject, debounceTime, map } from 'rxjs';
 import { toUserError } from '../../core/errors/user-error';
 import { requestState } from '../../core/http/request-state';
 import { SessionStore } from '../../core/session/session.store';
+import { AlcoDate } from '../../shared/pipes/date.pipe';
+import { HOST_DRESS } from '../../shared/host/host-dress';
 import { AlcoFilterBar } from '../../shared/filters/filter-bar';
 import { AlcoStatusTabs, StatusTab } from '../../shared/filters/status-tabs';
 import { AlcoSearchBar, SearchFacet } from '../../shared/filters/search-bar';
@@ -51,7 +52,7 @@ const STATUSES: readonly InvoiceStatus[] = ['draft', 'posted', 'cancelled'];
 @Component({
   selector: 'alco-invoice-list',
   imports: [
-    DatePipe,
+    AlcoDate,
     ReactiveFormsModule,
     RouterLink,
     AlcoAmountPipe,
@@ -79,6 +80,9 @@ export class InvoiceListPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(SessionStore);
+  private readonly dress = inject(HOST_DRESS);
+  /** Its only filter, « État », repeats the state tabs. */
+  protected readonly hasFilters = this.dress === null;
   /** The company's currency: another one is named beside the total (note backend 0069). */
   protected readonly companyCurrency = computed(
     () => this.session.activeCompany()?.currency ?? 'GNF',
@@ -98,9 +102,9 @@ export class InvoiceListPage {
   );
 
   protected readonly columns: readonly TableColumn[] = [
-    { key: 'number', label: 'Numéro', width: '9rem' },
+    { key: 'number', label: 'Numéro', width: '9rem', kind: 'code' },
     { key: 'partner', label: this.spec.partnerLabel },
-    { key: 'date', label: 'Date', width: '7rem' },
+    { key: 'date', label: 'Date', width: '7rem', kind: 'date' },
     { key: 'untaxed', label: 'Total HT', width: '9rem', numeric: true, hideBelow: 'laptop' },
     { key: 'total', label: 'Total TTC', width: '9rem', numeric: true },
     { key: 'status', label: 'État', width: '9rem' },

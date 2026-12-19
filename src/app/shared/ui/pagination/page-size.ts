@@ -1,6 +1,8 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { ParamMap, Params } from '@angular/router';
 
+import { HOST_DRESS } from '../../host/host-dress';
+
 /** Les tailles de page proposées sous une liste. */
 export const PAGE_SIZES: readonly number[] = [20, 40, 50, 100];
 
@@ -26,6 +28,7 @@ export function pageSizeOf(value: string | number | null | undefined): number | 
  */
 @Injectable({ providedIn: 'root' })
 export class PageSizePreference {
+  private readonly initial = inject(HOST_DRESS)?.pageSize ?? DEFAULT_PAGE_SIZE;
   private readonly state = signal(this.read());
   readonly size = this.state.asReadonly();
 
@@ -51,9 +54,9 @@ export class PageSizePreference {
 
   private read(): number {
     try {
-      return pageSizeOf(localStorage.getItem(KEY)) ?? DEFAULT_PAGE_SIZE;
+      return pageSizeOf(localStorage.getItem(KEY)) ?? this.initial;
     } catch {
-      return DEFAULT_PAGE_SIZE;
+      return this.initial;
     }
   }
 }

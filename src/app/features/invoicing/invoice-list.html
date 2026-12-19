@@ -25,6 +25,7 @@
   />
   <div class="controls">
     <alco-filter-bar
+      [hasFilters]="hasFilters"
       [activeFilterCount]="activeFilterCount()"
       (applied)="applyFilters()"
       (cleared)="resetFilters()"
@@ -116,9 +117,7 @@
           <a class="code" [routerLink]="row.public_id">{{ row.number || 'Brouillon' }}</a>
         </ng-template>
         <ng-template alcoCell="partner" let-row>{{ row.partner.name }}</ng-template>
-        <ng-template alcoCell="date" let-row>{{
-          row.invoice_date | date: 'dd/MM/yyyy'
-        }}</ng-template>
+        <ng-template alcoCell="date" let-row>{{ row.invoice_date | alcoDate }}</ng-template>
         <ng-template alcoCell="untaxed" let-row>{{
           row.amount_untaxed | alcoAmount: 0
         }}</ng-template>

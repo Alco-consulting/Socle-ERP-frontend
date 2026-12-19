@@ -56,6 +56,7 @@ import { AssetsApi } from '../assets/data-access/assets-api';
 import { DistributionShare } from '../analytics/data-access/analytics-models';
 import { DistributionDialogService } from '../analytics/distribution-dialog';
 import { PartnersApi } from '../partners/data-access/partners-api';
+import { SettingsApi } from '../settings/data-access/settings-api';
 import { AUDIT_TYPES, AlcoObjectHistory } from '../audit/object-history';
 import { ClosingReasonDialogService } from '../closing/reason-dialog';
 import { TaxesApi } from '../taxes/data-access/taxes-api';
@@ -81,6 +82,7 @@ import {
   KindSpec,
   invoiceUrl,
 } from './invoicing-presentation';
+import { InvoicePrintService } from './invoice-print';
 import { ProductCatalogService } from './product-catalog';
 
 interface LineForm {
@@ -104,13 +106,14 @@ const accountOption = (account: NamedReference): AutocompleteOption => ({
   label: `${account.code} ${account.name}`,
 });
 
-type Action = 'confirm' | 'cancel' | 'creditNote' | 'reset';
+type Action = 'confirm' | 'cancel' | 'creditNote' | 'reset' | 'print';
 
 const ACTIONS: Readonly<Record<Action, { label: string; variant: ButtonVariant }>> = {
   confirm: { label: 'Confirmer', variant: 'primary' },
   cancel: { label: 'Annuler', variant: 'secondary' },
   creditNote: { label: 'Avoir', variant: 'secondary' },
   reset: { label: 'Remettre en brouillon', variant: 'secondary' },
+  print: { label: 'Imprimer', variant: 'secondary' },
 };
 
 /** The word above the number, as in Odoo. */
@@ -174,6 +177,8 @@ export class InvoiceSheetPage {
   private readonly session = inject(SessionStore);
   private readonly assetsApi = inject(AssetsApi);
   private readonly partnersApi = inject(PartnersApi);
+  private readonly settingsApi = inject(SettingsApi);
+  private readonly printer = inject(InvoicePrintService);
   private readonly locale = inject(LOCALE_ID);
   /** The classes and date format of the application these screens live in, if any. */
   protected readonly dress = inject(HOST_DRESS);
@@ -434,12 +439,15 @@ export class InvoiceSheetPage {
         ids.push('cancel');
       }
     } else if (invoice?.status === 'posted') {
+      ids.push('print');
       if (this.spec().creatable && can('invoicing.create')) {
         ids.push('creditNote');
       }
       if (can('invoicing.cancel')) {
         ids.push('reset');
       }
+    } else if (invoice?.status === 'cancelled') {
+      ids.push('print');
     }
     return ids.map((id) => ({ id, ...ACTIONS[id] }));
   });
@@ -751,7 +759,27 @@ export class InvoiceSheetPage {
         return this.creditNote();
       case 'reset':
         return this.reset();
+      case 'print':
+        return this.print();
     }
+  }
+
+  /** « Imprimer »: the confirmed document on paper, with the company's logo, address, NIF and RCCM. */
+  private async print(): Promise<void> {
+    const invoice = this.invoice();
+    if (!invoice) {
+      return;
+    }
+    const active = this.session.activeCompany();
+    const company = active
+      ? await firstValueFrom(this.settingsApi.company(active.id).pipe(catchError(() => of(null))))
+      : null;
+    await this.printer.print(invoice, {
+      kindLabel: this.kindLabel(),
+      places: this.places(),
+      company,
+      companyName: active?.name ?? '',
+    });
   }
 
   /** ☁ « Enregistrer »: the draft as typed. */

@@ -410,7 +410,7 @@ describe('Facturation (invoicing/)', () => {
     answerOptions();
     await stable();
     expect(element.querySelector('h1')?.textContent?.trim()).toBe('FV-2026-0001');
-    expect(buttons(element)).toEqual(['Nouveau', 'Avoir', 'Remettre en brouillon']);
+    expect(buttons(element)).toEqual(['Nouveau', 'Imprimer', 'Avoir', 'Remettre en brouillon']);
     expect(element.querySelector('input[aria-label="Quantité"]')).toBeNull();
     expect(text(element.querySelector('[aria-current=step]'))).toBe('Comptabilisé');
   });
